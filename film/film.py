@@ -206,7 +206,7 @@ def halos(t,x,y,z,r=2.1,k=1,col=WHT):
     HALO.set(p,np.tile((.035+.03*np.sin(a/2))*k,(4,1))); m=HALO.o.data.materials[0]; m.node_tree.nodes['em'].inputs[0].default_value=(*col,1)
 def beam(x,y,w,k=1,col=(1,.92,.78)): BEAM.set([[(x,y,0),(x,y,130)]]*3,[[w*f]*2 for f in(.35,.8,1.5)]); m=BEAM.o.data.materials[0]; galpha(m,.42*k); m.node_tree.nodes['em'].inputs[0].default_value=(*col,1)
 def debris(t,t0,k=1):
-    u=ROCK.u; a=u[:,0]*2*pi; R=5+u[:,1]*9; h=np.maximum(0,t-t0-u[:,2]*.5); ROCK.set(np.stack([np.cos(a)*R,np.sin(a)*R,-.4+np.minimum(h*(1+2.5*u[:,3]),2+6*u[:,4])*k+.15*np.sin(t*3+u[:,5]*9)],1),.12+.34*u[:,3]**2,t*(u[:,5]-.5)*4)
+    u=ROCK.u; a=-pi/2+.8+u[:,0]*(2*pi-1.6); R=5+u[:,1]*9; h=np.maximum(0,t-t0-u[:,2]*.5); ROCK.set(np.stack([np.cos(a)*R,np.sin(a)*R,-.4+np.minimum(h*(1+2.5*u[:,3]),2+6*u[:,4])*k+.15*np.sin(t*3+u[:,5]*9)],1),.12+.34*u[:,3]**2,t*(u[:,5]-.5)*4)
 def streams(src,dst,t,t0,t1,back=False):
     """24 auras fly between citizens and a point, staggered."""
     for c,k in enumerate('rgb'):
@@ -329,15 +329,15 @@ def S_point(t,u):
     mood('dark'); crowd(t,'sad'); put(HERO,.95,-4.5,0,dir=(-.1,1),sc=1); idle(HERO,t,.4); face(HERO,t); p=ss(t,T['point'][0]-.1,T['point'][0]+.3); n=ss(t,T['next'][0]-.15,T['next'][0]+.1); king(t,-.4,7,0,dir=(.05,-1),line='next',open=.5*abs(sin(t*11))*(1-n)); arms(KING,(.2,.3),(1.42*p,.05),.4,.12); P(KING,'head',.1-.22*(1-n)*p,0,.0); P(KING,'torso',.08*n+.03*sin(t*13)*(1-n))
     smoke(t,1.2,8,0,6,2,1.2); alight(0,(0,3,8),1500,VIO); shoot((lerp(-3.0,-2.2,u),-13.2,5.2),(.1,6,5.4),36,(-.4,6,6),4); key((-7,-4,11),(1,7,6),2200,(.6,.62,1)); rim((5,-1,8),(0,-4.5,4),700,(.5,.5,1))
 def reach(t,stop=1.0,sh=0):   # king looms at -X facing +X, hero at +X facing him
-    a=ss(t,T['reach'][0]-.05,T['reach'][1]+.05); q=sh*(.035*sin(t*47)+.025*sin(t*71)); put(HERO,2.25,0,0,dir=(-1,0),sc=1); idle(HERO,t,.3); king(t,lerp(-4.1,-2.0,a),0,0,dir=(1,0)); P(KING,'torso',.24*a); arms(KING,(.0,.4),(lerp(.3,1.62,a)+q,-.06+q),.3,lerp(1.2,.12,a)+q*1.5); P(KING,'head',.12); legs(KING,.45*a,-.4*a,.3*a,.2)
+    a=ss(t,T['reach'][0]-.05,T['reach'][1]+.05); q=sh*(.035*sin(t*47)+.025*sin(t*71)); put(HERO,2.25,0,0,dir=(-1,0),sc=1); idle(HERO,t,.3); king(t,lerp(-4.1,-2.0,a),0,0,dir=(1,0)); P(KING,'torso',.24*a); arms(KING,(lerp(.3,1.3,a)+q,-.06+q),(-.25*a,.3),lerp(1.2,.1,a)+q*1.5,.35); P(KING,'head',.12); legs(KING,.45*a,-.4*a,.3*a,.2)
 def S_reach(t,u):
     fog(t)
     mood('dark'); crowd(t,'sad',(4,5,6,7,8,14,15,16)); reach(t); k=ss(t,T['stop'][0],T['stop'][0]+.12); P(HERO,'head',-.22,0,0); P(HERO,'torso',-.08*(1-k)); face(HERO,wide=.7*(1-k),sad=.6*(1-k)); face(KING,angry=1,smile=1-k,open=.4*(1-k),wide=k); smoke(t,-4,2,0,5,1.6,1); alight(0,(-1,-3,5),700,VIO)
-    shoot((lerp(-1.6,-.4,ss(u,0,1)),-19,4.3),(-.6,0,4.5),33,(0,0,4),4); duo_light(1.5); 
+    shoot((lerp(4.5,7.5,ss(u,0,1)),-18,4.6),(-.5,0,4.3),33,(0,0,4),4); duo_light(1.5); 
     if k: motes(WM,t,2.4,0,0,2.4,6,.045*k,.1)
 def S_shake(t,u):
     awaken(.12+.1*sin(t*30))
-    mood('dark'); reach(t,1,1); P(HERO,'head',-.18); face(HERO,t); face(KING,wide=1.1,open=.5,sad=1); smoke(t,-5,3,0,4,1.6,1); motes(WM,t,2,0,0,2.2,6,.06,.12); alight(0,(.6,-1.6,4),260,WHT); shoot((lerp(.0,.9,ss(u,0,1)),-11.5,4.9),(.55,0,4.3),41,(.5,-.3,4),2.6); duo_light(1.2); key((-4,-7,8),(0,0,4.5),700,(.7,.74,1))
+    mood('dark'); reach(t,1,1); P(HERO,'head',-.18); face(HERO,t); face(KING,wide=1.1,open=.5,sad=1); smoke(t,-5,3,0,4,1.6,1); motes(WM,t,2,0,0,2.2,6,.06,.12); alight(0,(.6,-1.6,4),260,WHT); shoot((lerp(4.2,5.4,ss(u,0,1)),-13,4.9),(-.2,0,4.6),38,(.2,-.3,4),2.6); duo_light(1.2); key((-4,-7,8),(0,0,4.5),700,(.7,.74,1))
 def S_reveal(t,u):   # face; the air itself starts to bend (warp added in finish.py)
     fog(t,0,4,14)
     awaken(.75*ss(t,T['invis'][0]-.1,T['invis'][0]+.5))
