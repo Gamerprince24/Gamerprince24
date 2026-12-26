@@ -47,7 +47,7 @@ def frame(f):
     for c in CUTS:
         q=abs(t-c)*30
         if q<3: n=int((3-q)*34)+1; g=cv2.blur(g,(n,1))
-    if t<.2: g*=t/.2
+
     if t>T['end']-.45: g*=max(0,(T['end']-t)/.45)
     for i,(a,b,_) in enumerate(CAP):
         if a<=t<b:

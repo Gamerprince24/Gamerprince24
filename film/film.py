@@ -250,7 +250,7 @@ def crowd(t,mode,skip=()):
             elif mode=='sad': droop(r,t)
             elif mode=='look': idle(r,t,.5); P(r,'head',-.25); arms(r,(1.3,-.1),(.2,.1),1.3,.2); face(r,wide=1,open=.6)
             else: cheer(r,t)
-def chest(r,z=3.1): return r.matrix_world@V((0,0,z))
+def chest(r,z=3.1): bpy.context.view_layer.update(); return r.matrix_world@V((0,0,z))
 def hand(r,S):
     bpy.context.view_layer.update(); return tuple(r.matrix_world@(r.pose.bones['armL.'+S].tail))
 def king(t,x,y,z=0,dir=(0,-1),line=None,**f):
@@ -261,7 +261,7 @@ def smoke(t,x,y,z=0,r=5,h=2.0,k=1):
 AUR=1.0
 def town_auras(t,k=1):
     for q in 'rgb': galpha(SM[q],k*(.75+.15*sin(t*5+ord(q))),4.5)
-CITY=lambda:[tuple(r.matrix_world@V((0,0,3.6))) for r in NP]+[(0,14,4)]
+CITY=lambda:bpy.context.view_layer.update() or [tuple(r.matrix_world@V((0,0,3.6))) for r in NP]+[(0,14,4)]
 
 # ---- shots: (start, function(t, u)); u runs 0..1 inside the shot. Cameras truck, arc, crane or hold; none push in.
 def S_town(t,u):
@@ -418,7 +418,8 @@ def state(t):
     for r in ALL: r.location=(0,-200,0); r.children[0].hide_render=True
     for o in(*AL,KEY,RIM): o.data.energy=0
     for m in SM.values(): galpha(m,0)
-    SHOTS[i][1](t,(t-TS[i])/(TS[i+1]-TS[i])); bpy.context.view_layer.update(); clear_view(); g,h=POWER
+    for _ in 0,1: SHOTS[i][1](t,(t-TS[i])/(TS[i+1]-TS[i])); bpy.context.view_layer.update()   # twice: ribbons and streams read the camera and rigs this same call moves
+    clear_view(); g,h=POWER
     v=C._m['hero_vein'].node_tree.nodes['Principled BSDF'].inputs; v['Base Color'].default_value=(lerp(.03,1,g),lerp(.03,.85,g),lerp(.036,.6,g),1); v['Emission Color'].default_value=(1,.82,.5,1); v['Emission Strength'].default_value=g*(3.2+.8*sin(t*9))
     m=[n for n in C._m['Hero_hair'].node_tree.nodes if n.type=='MIX'][0]; m.inputs[6].default_value=(*[lerp(a,b,h) for a,b in zip((.0055,.005,.007),(.42,.42,.5))],1); m.inputs[7].default_value=(*[lerp(a,b,h) for a,b in zip((.018,.017,.023),(.95,.95,1))],1)
     i_=C._m['iris0.160.150.24'].node_tree.nodes['Principled BSDF'].inputs; i_['Emission Color'].default_value=(1,.8,.4,1); i_['Emission Strength'].default_value=g*2.5
