@@ -366,9 +366,9 @@ def S_sun(t,u):
     for o,q in((DOME,1),(CORE,.55)): o.hide_render=False; o.location=(0,0,4.6); o.scale=(R*q,)*3
     galpha(M_['dome'],.42*(1-.8*f),lerp(2,6,k)); galpha(M_['core'],.10*(1-.7*f),1.6); galpha(SM['w'],.0); 
     if k: storm(t,0,0,26,46,1.4,5,7,.11); STORM.o.data.materials[0].node_tree.nodes['em'].inputs[0].default_value=(1,.9,.62,1)
-    if k: rings(t,0,0,.5,b,27,.55); galpha(M_['ring'],.8*(1-.5*f),7); az=lerp(.62,-.5,ss(u,-.05,1.1)); beam(-6*sin(az),6*cos(az),3.4*(1-.55*f),.5); halos(t,0,0,4.0,3.4,.5*k); rays(t,-3*sin(az),3*cos(az),6,34*k,1.5*(1-.45*f),2.6)
-    u_=WM.u; q=(u_[:,0]+(t-b)*.5*k)%1; a=u_[:,1]*2*pi; e=(u_[:,2]-.35)*1.7; D=np.where(True,(1-q)*8*(1-k)+q*30*k,0)+.8; WM.set(np.stack([np.cos(a)*np.cos(e)*D,np.sin(a)*np.cos(e)*D,np.abs(4.5+np.sin(e)*D)],1),.08*(.4+u_[:,3])*(c+k))
-    alight(0,(0,-6,7),500*c+1500*k*(1-.45*f),WHT); alight(1,(0,3,9),12000*k*(1-.4*f),(1,.82,.5)); shoot((21*sin(lerp(.62,-.5,ss(u,-.05,1.1))),-21*cos(lerp(.62,-.5,ss(u,-.05,1.1))),lerp(3.4,2.4,k)),(0,2,lerp(5.2,7.0,k)),32); duo_light(.9)
+    if k: rings(t,0,0,.5,b,27,.55); galpha(M_['ring'],.8*(1-.5*f),7); az=lerp(.4,-.5,ss(u,-.05,1.1)); beam(-6*sin(az),6*cos(az),3.4*(1-.55*f),.5); halos(t,0,0,4.0,3.4,.5*k); rays(t,-3*sin(az),3*cos(az),6,34*k,1.5*(1-.45*f),2.6)
+    u_=WM.u; q=(u_[:,0]+(t-b)*.5*k)%1; a=u_[:,1]*2*pi; e=(u_[:,2]-.35)*1.7; D=np.where(True,(1-q)*8*(1-k)+q*30*k,0)+.8; WM.set(np.stack([np.cos(a)*np.cos(e)*D,np.sin(a)*np.cos(e)*D,np.abs(4.5+np.sin(e)*D)],1),.08*(.4+u_[:,3])*(c+k)*np.where((np.sin(a)<-.5)&(D>5),0,1))   # none between lens and hero
+    alight(0,(0,-6,7),500*c+1500*k*(1-.45*f),WHT); alight(1,(0,3,9),12000*k*(1-.4*f),(1,.82,.5)); shoot((21*sin(lerp(.4,-.5,ss(u,-.05,1.1))),-21*cos(lerp(.4,-.5,ss(u,-.05,1.1))),lerp(3.4,2.4,k)),(0,2,lerp(5.2,7.0,k)),32); duo_light(.9)
 def S_imp(t,u):
     mood('white'); put(KING,0,0,0); king(t,0,14,0,dir=(0,-1),line='imp',wide=1,smile=0,sad=1,angry=.2); s=.03*sin(t*37); P(KING,'torso',-.12+s); P(KING,'head',-.05+s,0,.12*sin(t*5)); arms(KING,(1.5+s,.35),(1.9-s,.1),1.1,1.55); legs(KING,.6,-.3,.8,.6); lift(KING,-.35); smoke(t,0,15,0,5,2,1.0); u_=VM.u; f=(u_[:,0]+t*.9)%1; VM.set(np.stack([(u_[:,1]-.5)*5,14+f*11,1+u_[:,2]*8],1),.2*np.sin(np.pi*f))   # his shadow blows off him
     motes(WM,t,0,8,0,7,9,.09,.4); alight(0,(0,5,5),2600,(1,.86,.6)); shoot((lerp(2.4,1.0,u),-1.2,2.4),(0,14,5.9),45,None,2,-.08); rim((-6,22,12),(0,14,6),2500,(.6,.4,1)); key((3,3,7),(0,14,6),2200,(1,.88,.65)); crowd(t,'sad',(3,4,9,10,11,12,16,17,18,19,1,2,13,14,0,15))
