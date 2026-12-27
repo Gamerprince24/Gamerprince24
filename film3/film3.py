@@ -6,6 +6,22 @@ from engine import *
 import beast3 as NB
 from beast3 import night,claw,horn,plume,doves
 TW=engine.town; FX+=NB.ALLB; ST=lambda k:T[k][0]; EN=lambda k:T[k][1]; JAKE=BULLY; JAKE.name='Jake_rig2'; MV=TW.MOVE
+def lighten():   # what is too small to throw a shadow does not; walls and roofs throw it for the whole house. same picture, two thirds of the time
+    import bmesh
+    def cut(me,sel,name,shrink=0):
+        b=bmesh.new(); b.from_mesh(me); b.faces.ensure_lookup_table(); bmesh.ops.delete(b,geom=[f for f in b.faces if not sel(f)],context='FACES')
+        if shrink: b.normal_update(); bmesh.ops.split_edges(b,edges=b.edges[:]); b.normal_update(); [setattr(v,'co',v.co-v.normal*shrink) for v in b.verts]
+        n=me.copy(); n.name=name; b.to_mesh(n); b.free(); return n
+    L=TW.SET['plaza']; sh={}
+    for o in L[:]:
+        if o.name.startswith('House.'):
+            m=o.data; sh.setdefault(m.name,None) or sh.__setitem__(m.name,cut(m,lambda f:f.calc_area()>.30,m.name+'_shade',.07)); q=bpy.data.objects.new('Shade'+o.name[5:],sh[m.name]); SC.collection.objects.link(q); q.parent=o; q.visible_camera=False; o.visible_shadow=False; L.append(q)
+        elif o.name.startswith(('Isle','Cloud','Strings')) and o.name!='Island': o.visible_shadow=False
+    o=next(x for x in L if x.name=='Dressing'); m=o.data; fine={i for i,x in enumerate(m.materials) if x.name.startswith(('blade','petal','bloom','ivy','leafg'))}; L.remove(o)
+    for w in range(8):
+        for small in(0,1): me=cut(m,lambda f:(f.material_index in fine)==bool(small) and int((math.atan2(f.verts[0].co.y,f.verts[0].co.x)/(2*pi)%1)*8)==w,'Dressing%d%s'%(w,'ab'[small])); q=bpy.data.objects.new(me.name,me); SC.collection.objects.link(q); q.visible_shadow=not small; L.append(q)
+    bpy.data.objects.remove(o)
+lighten()
 CRIM=(1,.05,.04); SIL=(.80,.90,1)
 #        sun colour, energy, dir | horizon, mid, top, strength | window, lamp, moon colour, moon, star
 MOOD['gold']=((1,.70,.40),4.8,(.92,.12,-.72),(1,.62,.36),(.30,.55,.78),(.05,.20,.50),.85,2.2,5,(1,.95,.85),.4,.0)
@@ -30,8 +46,16 @@ near=lambda p,a,b: np.clip((np.linalg.norm(np.asarray(p)-np.array(cam.location),
 def rays(t,x,y,z,L=16,k=1,w=1.1):   # a burst of spikes, wide at the heart, gone at the tip
     p=[];ww=[]
     for i in range(16): a=i*2*pi/16+t*.13+.1*sin(i*3); l=L*(.55+.45*sin(i*2.3+t*2)**2); p.append([(x+cos(a)*.3,y,z+sin(a)*.3),(x+cos(a)*l,y,z+sin(a)*l)]); ww.append([w*(.34+.2*sin(i*1.7)),0])
-    RAY.set(p,ww); galpha(M_['ray'],.30*k)
-def beam(x,y,w,k=1,col=(1,.92,.78)): engine.beam(x,y,w*.62,k*.36,col)
+    RAY.set(p,np.array(ww)*np.array([1.9,1.9])+np.array([0,.9*w])); galpha(M_['ray'],.55*k)
+def silk(o,streak=0,fade=0):   # light has no edges: strips fade to their sides (and to the tip), with threads of brighter dust
+    R_=o; n=R_.k*R_.m*2; a=R_.o.data.attributes.new('side','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',np.stack([np.tile([-1.,1.],R_.k*R_.m),np.tile(np.repeat(np.linspace(0,1,R_.m),2),R_.k),np.repeat(np.arange(R_.k),R_.m*2)],1).ravel()); nt=R_.o.data.materials[0].node_tree; N=nt.nodes.new; K=nt.links.new
+    def mt(op,x,y=None): m=N('ShaderNodeMath'); m.operation=op; [K(v,m.inputs[i]) if hasattr(v,'node') else setattr(m.inputs[i],'default_value',v) for i,v in enumerate((x,y)) if v is not None]; return m.outputs[0]
+    at=N('ShaderNodeAttribute'); at.attribute_name='side'; sx=N('ShaderNodeSeparateXYZ'); K(at.outputs['Vector'],sx.inputs[0]); s=mt('POWER',mt('SUBTRACT',1,mt('POWER',mt('ABSOLUTE',sx.outputs[0]),2)),1.6)
+    if fade: s=mt('MULTIPLY',s,mt('POWER',mt('SUBTRACT',1,sx.outputs[1]),fade))
+    if streak: no=N('ShaderNodeTexNoise'); no.name='dust'; no.noise_dimensions='4D'; no.inputs['Scale'].default_value=streak; mp=N('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1,.12,1); K(at.outputs['Vector'],mp.inputs[0]); K(mp.outputs[0],no.inputs['Vector']); s=mt('MULTIPLY',s,mt('ADD',.25,mt('MULTIPLY',mt('POWER',no.outputs[0],2.2),5)))
+    K(s,nt.nodes['al'].inputs[0])
+silk(engine.BEAM,3.2); silk(engine.RAY,0,1.3)
+def beam(x,y,w,k=1,col=(1,.92,.78)): engine.beam(x,y,w*.95,k*.75,col); BEAM.o.data.materials[0].node_tree.nodes['dust'].inputs['W'].default_value=NOW[0]*.5
 class Vox:   # a swarm of splinters, no two alike, each with its own place and turn. long axis x
     def __init__(s,name,n,m,shadow=True):
         q=np.random.default_rng(n); M=C.Mesh(); B=[]
@@ -122,7 +146,7 @@ def portal(t,k=1,beamk=1,z=62):   # k: how wide it stands open
     SWIRL.location=c; SWIRL.scale=(k,k,1); SWIRL.hide_render=False
     for i,o in enumerate(PRING): o.location=c+V((0,0,-1.2-1.6*i)); o.rotation_euler=(.10*sin(t*1.1+i*2),.10*cos(t*.9+i),t*(.55,-.8,1.3)[i]); o.scale=(k,k,k); o.hide_render=False
     a=u[:,0]*2*pi+t*(.35+.25*u[:,1]); R=(20+20*u[:,2])*(.35+.65*k); TORN.set(np.stack([c.x+np.cos(a)*R,c.y+np.sin(a)*R,c.z+2+9*u[:,3]-3*np.sin(a*2+t)],1),np.stack([3.2+4*u[:,4],3.2+4*u[:,4],1.6+1.6*u[:,5]],1)*min(1,k*1.3))
-    if beamk: vb=[[(c.x+cos(q)*w*k,c.y+sin(q)*w*k,c.z-1),(c.x+cos(q)*w*1.5*k,c.y+sin(q)*w*1.5*k,-.5)] for q,w in[(i*2*pi/3+t*.4,6) for i in range(3)]]; BEAM.set(vb,[[4.0*k,5.5*k]]*3); tint(BEAM.o.data.materials[0],VIO); galpha(BEAM.o.data.materials[0],.065*beamk*k)
+    if beamk: vb=[[(c.x+cos(q)*w*k,c.y+6+sin(q)*w*.8*k,c.z-1),(c.x+cos(q)*w*1.5*k,c.y+7+sin(q)*w*k,-.5)] for q,w in[(i*2*pi/3+t*.4,6) for i in range(3)]]; BEAM.o.data.materials[0].node_tree.nodes['dust'].inputs['W'].default_value=t*.35; BEAM.set(vb,[[7.5*k,11*k]]*3); tint(BEAM.o.data.materials[0],VIO); galpha(BEAM.o.data.materials[0],.10*beamk*k)
     alight(2,(c.x,c.y-6,c.z-22),60000*k*(.8+.2*sin(t*23)),VIO)
 TEND,_=NB.body('Tendrils',[(np.random.rand(26*8,3),NB._tf(26,8),NB.SKIN,0) for _ in range(9)]); TEND.visible_shadow=False; FX.append(TEND)
 def tendrils(t,k,reach=46,z=61):   # k: how far they are down
@@ -130,7 +154,7 @@ def tendrils(t,k,reach=46,z=61):   # k: how far they are down
     for i in range(9): a=i*2*pi/9+.5; R_=11+3*sin(i*2.1); L=reach*(.6+.4*sin(i*1.7)**2)*max(.02,k); q=np.stack([cos(a)*R_*(1+.5*s_)+3.2*np.sin(s_*7-t*1.9+i*2)*s_,6+sin(a)*R_*(1+.4*s_)+3.2*np.cos(s_*6-t*1.6+i)*s_,z-L*s_+3*np.sin(s_*9+t*1.3+i)*s_**2],1); out.append(NB._tube(q,(1.5+.3*sin(i))*(1-s_)**.8+.05,8))
     NB.move(TEND,np.concatenate(out)); TEND.hide_render=k<=0
 # ---- fire that has a shape: tongues of three colours, one inside the other
-TONG=[Ribbon('Tongue%d'%i,26,12,glow('tongue%d'%i,c,e,None,al)) for i,(c,e,al) in enumerate((((.95,.035,.008),4.2,.80),((1,.20,.015),4.6,.85),((1,.55,.08),4.6,.9)))]; FX+=[x.o for x in TONG]; _u=np.random.default_rng(12).random((26,7))
+TONG=[Ribbon('Tongue%d'%i,26,12,glow('tongue%d'%i,c,e,None,al)) for i,(c,e,al) in enumerate((((.95,.025,.006),4.2,.80),((1,.10,.010),4.6,.85),((1,.34,.04),4.8,.9)))]; FX+=[x.o for x in TONG]; _u=np.random.default_rng(12).random((26,7))
 def tongues(t,x,y,z,r=1.5,h=6,k=1,pal=None):
     s_=np.linspace(0,1,12)[None]; to=V(cam.location)-V((x,y,z)); to.z=0; to.normalize()
     for L,(m_,sc) in enumerate(((1,1),(.72,.62),(.46,.34))):
@@ -138,7 +162,7 @@ def tongues(t,x,y,z,r=1.5,h=6,k=1,pal=None):
         P_=np.stack([bx_[:,None]*(1-s_*.38)+x*s_*.38+(.10+.42*s_)*s_*r*np.sin(s_*5.5-t*11-u[:,3:4]*9),by_[:,None]*(1-s_*.38)+y*s_*.38-.10*L*0+0*s_,z+.05+H[:,None]*s_],2); P_[...,0]+=to.x*.16*L; P_[...,1]+=to.y*.16*L
         TONG[L].set(P_,w[:,None]*np.sin(pi*np.minimum(1,s_*.92+.10))**.8*(1-s_)**.42*(1+.18*np.sin(s_*9-t*15+u[:,1:2]*9)))
         if pal: tint(TONG[L].o.data.materials[0],pal[L])
-FIRP=((.95,.035,.008),(1,.20,.015),(1,.62,.12))
+FIRP=((.95,.025,.006),(1,.10,.010),(1,.34,.04))
 # ---- sparks: struck off, thrown, pulled down
 SPK=Ribbon('Sparks',90,5,glow('spark',(1,.62,.25),13)); FX.append(SPK.o); _v=np.random.default_rng(21).random((90,6))
 def sparks(t,ev,col=(1,.62,.25),g=16,w=.055):   # ev: (time,x,y,z,speed,upward bias)
@@ -174,6 +198,9 @@ def at(place,m,b=None,k=0,run=None,clock=None,ruin=0):
     tint(HALO.o.data.materials[0],WHT,9*GE(WHT)); CRD.o.location=CRK.o.location=(0,0,0); M_['crk'].node_tree.nodes['em'].inputs[0].default_value=(1,.85,.5,1); tint(M_['ring'],(.7,.35,1),2.6); tint(M_['ray'],(1,.8,.45)); tint(M_['w'],WHT); tint(BEAM.o.data.materials[0],(1,.92,.78)); tint(STORM.o.data.materials[0],(1,.45,.6)); tint(PUFM,tuple(lerp(a,b,q) for a,b in zip((.80,.70,.58),(.30,.10,.12)))); E['dial'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=lerp(1.4,.5,q)
     c=MV['heart'].data.materials[0].node_tree.nodes['Principled BSDF'].inputs; c['Emission Color'].default_value=(*[lerp(a,b,q) for a,b in zip((.2,.85,1),(1,.05,.08))],1); c['Emission Strength'].default_value=2.2
 PUFM=soft('puffm3',(.8,.7,.58),.6); PUFF=Cloud('DustPuff',90,PUFM,'puff'); ASH=Cloud('Ash',130,glow('ash',(1,.35,.08),4)); FX+=[PUFF.o,ASH.o]
+def billow(m,al):   # smoke with a lit top and a dark belly, thin enough to see through
+    nt=m.node_tree; N=nt.nodes.new; K=nt.links.new; g=N('ShaderNodeNewGeometry'); d=N('ShaderNodeVectorMath'); d.operation='DOT_PRODUCT'; d.inputs[1].default_value=(.35,-.35,.87); K(g.outputs['Normal'],d.inputs[0]); mr=N('ShaderNodeMapRange'); e=nt.nodes['em'].inputs[1].default_value; mr.inputs[1].default_value=-.9; mr.inputs[2].default_value=1; mr.inputs[3].default_value=.25*e; mr.inputs[4].default_value=1.9*e; K(d.outputs['Value'],mr.inputs[0]); K(mr.outputs[0],nt.nodes['em'].inputs[1]); nt.nodes['al'].inputs[1].default_value=al
+billow(SMK.o.data.materials[0],.34); billow(PUFF.o.data.materials[0],.30)
 def puff(t,ev,k=1):   # dust kicked out where something lands. ev: (time,x,y,radius)
     u=PUFF.u; n=len(ev); i=np.arange(90)%n; e=np.array(ev,float)[i]; q=np.clip(t-e[:,0],0,9); R=e[:,3]*(1-np.exp(-q*4.2))*(.5+.6*u[:,1]); a=u[:,2]*2*pi; s=.62*k*(.4+.8*u[:,4])*np.clip(q*9,0,1)*np.exp(-q*1.5)*(.5+.22*e[:,3]); p=np.stack([e[:,1]+np.cos(a)*R,e[:,2]+np.sin(a)*R,.15+R*.2*u[:,3]+q*.5],1); PUFF.set(p,np.minimum(s,2.6)*near(p,6,8))
 def ash(t,x,y,r=14,h=12,k=1,up=1): u=ASH.u; f=(u[:,0]+up*t*.10*(.5+u[:,1]))%1; ASH.set(np.stack([x+(u[:,2]-.5)*2*r+1.5*np.sin(t*.8+u[:,3]*9),y+(u[:,4]-.5)*2*r,f*h],1),.075*k*(.4+u[:,5]),t*3*u[:,3])
@@ -319,7 +346,7 @@ def S_portal(t,u):   # the sky tears open
     dol(u,(4.8,-31,1.4),(-2.4,-30,1.7),(0,4,22),(0,4,25),21,None,None,2.4,.05*sin(t*.8)); lit((1.6,-17,4),.7,**RD)
 CROUCH=dict(hip=(.42,0,0),legL=(-.42,.10,0),legR=(-.42,-.10,0),chest=(.52,0,0),head=(-.35,0,0),upL=(-1.0,-.22,0),upR=(-1.0,.22,0),loL=(.05,0,0),loR=(.05,0,0))
 STAND=dict(hip=(0,0,0),legL=(0,.04,0),legR=(0,-.04,0),chest=(.12,0,0),head=(-.05,0,0),upL=(.15,-.22,0),upR=(.15,.22,0),loL=(-.45,0,0),loR=(-.45,0,0))
-ROARP=dict(hip=(-.05,0,0),legL=(.0,.10,0),legR=(.0,-.10,0),chest=(-.22,0,0),head=(-.12,0,0),upL=(.45,-.80,0),upR=(.45,.80,0),loL=(-1.15,0,0),loR=(-1.15,0,0))
+ROARP=dict(hip=(.04,0,0),legL=(-.04,.10,0),legR=(-.04,-.10,0),chest=(.10,0,0),head=(.10,0,0),upL=(.45,-.80,0),upR=(.45,.80,0),loL=(-1.15,0,0),loR=(-1.15,0,0))
 mixp=lambda A,B,k:{n:tuple(lerp(x,y,k) for x,y in zip(A[n],B[n])) for n in A}
 def S_drop(t,u):   # the Night folds its wings, comes out of the hole head first and hits the square like a train
     at('plaza','blood','doom',.6*u,run=STOPT); ringof(t,gaze if t<LAND else flee,0,-4,13,-.3,pi+.3,(4,5),t>=LAND,max(0,t-LAND)*6); portal(t,1,1); tendrils(t,1,40); strike(t,1,5); q=max(0,t-LAND); f=min(1,max(0,(t-(LAND-.62))/.62)); k=ss(t,LAND-.10,LAND+.03); sink=1.1*math.exp(-q*5)*(t>=LAND)
@@ -328,7 +355,7 @@ def S_rise(t,u):   # smoke. four eyes open in it. then the wings
     at('plaza','doom',run=STOPT); a=TS[TI['rise']]; ringof(t,scared,0,-2,15,-.1,pi+.1); portal(t,1,.6); tendrils(t,1,34); strike(t,.8,7); q=ss(u,.22,.78); w=pop(t,a+.45*(ROAR-a),.55); night(t,(0,1,0),spread=.10+.90*min(1.06,w),flap=.10*sin(t*2.4)*w+.35*(1-min(1,w)),eyes=ss(u,.04,.12)*(1.35-.35*q),heat=.5+.7*q,jaw=(.12*q,0,0),**mixp(CROUCH,STAND,q)); smoke(t,0,0,0,11,4+3*(1-q),2.4-.9*q); crater(t,LAND,0,-1); hero(t,-3.0,-21.5,(.1,1)); P(HERO,'head',-.4*q); P(HERO,'torso',-.12*q); arms(HERO,(.6,.35),(.6,.35),.8,.8); face(HERO,wide=1); CROWD.clear(); alight(0,(0,-7,9),5000*q,VIO); leaves(t,0,-12,14,9*min(1,w))
     dol(ss(u,0,1),(3.6,-30.5,1.6),(2.4,-32.0,1.3),(0,-2,8),(0,-2,13.0),23); lit((0,-4,10),1.9,d=18,**RD)
 def S_roar(t,u):   # a voice like a landslide
-    at('plaza','doom',run=STOPT); k=ss(t,ROAR-.12,ROAR+.05)*(1-ss(t,ROAR+.95,ROAR+1.25)); j=.05*sin(t*47)*k; portal(t,1,.7); tendrils(t,1,34); strike(t,1,11); p=mixp(mixp(STAND,CROUCH,.35*(1-k)),ROARP,k); p['head']=(p['head'][0],j,.08*sin(t*31)*k); fn=night(t,(0,1,0),spread=.75+.27*k,flap=-.12*k+.03*sin(t*37)*k,heat=1+1.8*k,eyes=1+.4*k,jaw=(.95*k,0,.05*sin(t*43)*k),**p); m_=fn('jaw',(0,-6.5,18)); wave(t,ROAR,0,-4,.9,(.9,.3,.8),44); wall(t,ROAR,0,-1,6,34,VIO,.7); crater(t,LAND,0,-1,1+k); motes(VM,t*3,float(m_[0]),float(m_[1])-2,float(m_[2])-3,4,7,.30,.9,k); smoke(t,0,0,0,10,4,1.7); leaves(t*2,0,-14,14,16*k); alight(0,tuple(m_+np.array([0,-5,-1])),7000*(.2+k),VIO); hero(t,-2.4,-22,(.1,1)); P(HERO,'torso',-.25*k); P(HERO,'head',-.3); arms(HERO,(1.9,.2),(1.9,.2),1.7,1.7); legs(HERO,.3*k,-.25*k,.3,.1); shiver(HERO,t,2); dol(u,(-7.0,-26.5,4.6),(-5.0,-28.5,4.0),(0,-3,14.2),(0,-3,15.2),24,None,None,2.4,.06); lit((0,-5,16),2.6,d=18,**RD)
+    at('plaza','doom',run=STOPT); k=ss(t,ROAR-.12,ROAR+.05)*(1-ss(t,ROAR+.95,ROAR+1.25)); j=.05*sin(t*47)*k; portal(t,1,.7); tendrils(t,1,34); strike(t,1,11); p=mixp(mixp(STAND,CROUCH,.35*(1-k)),ROARP,k); p['head']=(p['head'][0],j,.08*sin(t*31)*k); fn=night(t,(0,1,0),spread=.75+.27*k,flap=-.12*k+.03*sin(t*37)*k,heat=1+1.8*k,eyes=1+.4*k,jaw=(.95*k,0,.05*sin(t*43)*k),**p); m_=fn('jaw',(0,-6.5,18)); wave(t,ROAR,0,-4,.9,(.9,.3,.8),44); wall(t,ROAR,0,-1,6,34,VIO,.7); crater(t,LAND,0,-1,1+k); motes(VM,t*3,float(m_[0]),float(m_[1])-3,float(m_[2])-6,6,7,.10,.9,k); smoke(t,0,0,0,10,4,1.7); leaves(t*2,0,-14,14,16*k); alight(0,tuple(m_+np.array([0,-5,-1])),7000*(.2+k),VIO); hero(t,-2.4,-22,(.1,1)); P(HERO,'torso',-.25*k); P(HERO,'head',-.3); arms(HERO,(1.9,.2),(1.9,.2),1.7,1.7); legs(HERO,.3*k,-.25*k,.3,.1); shiver(HERO,t,2); dol(u,(-7.0,-26.5,4.6),(-5.0,-28.5,4.0),(0,-3,14.2),(0,-3,15.2),24,None,None,2.4,.06); lit((0,-5,16),2.6,d=18,**RD)
 def S_shrink(t,u):   # they run. behind them it folds its wings round itself, and a man steps out of the feathers
     at('plaza','doom',run=STOPT); a=TS[TI['shrink']]; stampede(t,t-a); [put(r,x*(1+.5*(t-a)),y-7*(t-a),0,dir=(x*.08,-1),sc=1) or flee(r,t) for r,x,y in((MAYOR,-5.4,-13.5),(BAKER,5.8,-12))]; portal(t,1,.6); strike(t,.7,13); k=ss(u,.02,.62); w=ss(u,.50,.80); king3(t,0,0,(0,-1)); P(KING,'torso',.30*(1-w)); P(KING,'head',.35*(1-w)); dissolve(.9*(1-w)); w>.35 and mask(t,eye=w)
     if k<.995: night(t,(0,1*(1-k),0),sc=lerp(1,.25,k),spread=.75*(1-ss(u,0,.35)),loose=k*.95,heat=1+2*k,eyes=1-k,**mixp(STAND,CROUCH,k*.6))
@@ -481,7 +508,7 @@ def S_mirror(t,u):   # everyone celebrates behind him. he bends over the water
 def S_appeared(t,u):   # what looks back at him
     at('mirror','dawn','cold',.55+.25*u,run=t); a=ST('appeared'); [setattr(o,'hide_render',False) for o in TW.SET['plaza'] if o.name in('ClockTower','HandHour','HandMinute','Pendulum') or o.name.startswith('Gear')]; k=ss(t,a+.25,a+1.35); put(HERO,0,.5,-3.75,dir=(0,-1),sc=1.92); HERO.scale.x=-1.92; idle(HERO,t,.5); w=.02*sin(t*2.3); P(HERO,'torso',.16,w); P(HERO,'head',.02-.06*ss(u,.45,.7),w,0); arms(HERO,(.5,.12),(.5,.12),.2,.2); face(HERO,t,smile=.8*(1-ss(t,a-.2,a+.2)),wide=1.1*ss(t,a+.5,a+.8),sad=.9*ss(t,a+.4,a+.9),open=.35*ss(t,a+.7,a+1),scar=k,blink=0 if t>a else max(0,1-abs(t-a+.28)/.08)); alight(0,(.4,-3.6,5.4),160*k*(1-ss(t,a+1.3,a+1.9))+30,(1,.35,.3)); dol(u,(.5,-12.3,5.3),(-.4,-12.3,5.3),(0,0,5.25),None,36,None,(0,-.8,5.2),3.2); lit((0,0,5),.75,**CL)
 def S_same(t,u):   # his own fingers find it
-    at('plaza','dawn','cold',.75+.2*u,run=t); a=TS[TI['same']]; ringof(t,cheer,0,-3,8,pi*1.1,pi*1.9,range(8,20)); hero(t,.0,9.6,(-.25,-1)); k=ss(t,a+.10,a+.62); arms(HERO,(1.35*k+.1,-.16*k),(.2,.05),2.25*k+.2,.4); P(HERO,'torso',.02); P(HERO,'head',.10*k,-.05*k,.06*k); shiver(HERO,t,.5*k); face(HERO,t,wide=.9*k,sad=1.1,open=.3*k,scar=1); dol(u,(-2.6,2.3,4.4),(-1.8,2.0,4.6),(0,9.6,4.55),None,40,None,(0,9.0,4.6),2.0); lit((0,9.6,4.5),.75,**CL)
+    at('plaza','dawn','cold',.75+.2*u,run=t); a=TS[TI['same']]; ringof(t,cheer,0,-3,8,pi*1.1,pi*1.9,range(8,20)); hero(t,.0,9.6,(-.25,-1)); k=ss(t,a+.10,a+.62); arms(HERO,(1.60*k+.1,-.30*k),(.2,.05),1.5*k+.2,.4); P(HERO,'armU.L',1.6*k+.1,-.3*k,-.7*k); P(HERO,'armL.L',1.5*k+.2); P(HERO,'torso',.02); P(HERO,'head',.10*k,-.05*k,.06*k); shiver(HERO,t,.5*k); face(HERO,t,wide=.9*k,sad=1.1,open=.3*k,scar=1); dol(u,(-2.6,2.3,4.4),(-1.8,2.0,4.6),(0,9.6,4.55),None,40,None,(0,9.0,4.6),2.0); lit((0,9.6,4.5),.75,**CL)
 def S_again(t,u):   # tock
     s_=LAST; at('plaza','cold','blood',.55*ss(t,s_,s_+.5),run=min(t,s_)); q=math.exp(-max(0,t-s_)*9)*sin(max(0,t-s_)*70)*(t>s_); MV['pend'].rotation_euler.y+=.02*q; MV['min'].rotation_euler.y+=.08*q; hero(t,0,20.5,(0,1)); HERO.children[0].hide_render=True; dol(u,(-3.6,18.5,15),(-1.2,19.5,14.0),(0,41,27.5),(0,41,28.5),26); key((-9,24,30),(0,41,28),8000*(1-.5*ss(t,s_,s_+.4)),(.75,.85,1)); rim((13,30,34),(0,41,30),4000,(1,.25,.25))
 sh=lambda k,o=-.10:ST(k)+o

@@ -69,7 +69,7 @@ def king():
         M.tube([H(.2,-.42,.78),H(.36,-.78,.5),H(.46,-.80,.22),H(.55,-.72,.02)],[.1,.13,.09,.01],rt,'head',n=7,flat=.5); [M.box(H(-.47,-.74,.2+.1*i),(.24,.04,.045),sv,'head',.01,rot=RY(.5)) for i in range(2)]
         hm=mat('King_hair',(.62,.64,.72),.5); [M.tube([H(x,.62,-.2),H(x*1.2,.84,-.75),H(x*1.3,.86,-1.25-.25*(i%2))],[.15,.15,.02],hm,'head',n=7) for i,x in enumerate((-.55,-.33,-.11,.11,.33,.55))]
         # twenty years: stubble, tired eyes, creases
-        for i in range(70): q=r.uniform(-.55,.55); z=r.uniform(-.57,-.40) if abs(q)<.3 else r.uniform(-.55,-.22); M.box(H(q,-.604,z),(.022,.012,.05),gy,'head',0,rot=RY(r.uniform(-.4,.4)))
+        for i in range(70): q=r.uniform(-.50,.50); z=r.uniform(-.52,-.38) if abs(q)<.3 else r.uniform(-.50,-.22); M.box(H(q,-.604,z),(.022,.012,.05),gy,'head',0,rot=RY(r.uniform(-.4,.4)))
         cr=mat('crease',(.52,.30,.27),.8)
         for s in(-1,1): M.box(H(s*.27,-.603,-.215),(.26,.010,.016),cr,'head',0,rot=RY(s*.12)); M.box(H(s*.30,-.603,-.255),(.16,.010,.012),cr,'head',0,rot=RY(s*.16)); M.box(H(s*.235,-.603,-.36),(.014,.010,.15),cr,'head',0,rot=RY(-s*.35))
         [M.box(H(0,-.603,.40+.055*i),(.42-.08*i,.010,.012),cr,'head',0) for i in range(2)]
@@ -104,7 +104,7 @@ def bully():   # Jake: a walking bonfire who knows everybody is looking
         M.box((0,-.5,3.0),(1.1,.1,1.96),k,'torso',.03); fl=[(-.34,2.55),(-.40,2.95),(-.22,2.85),(-.24,3.3),(-.04,3.05),(.06,3.62),(.2,3.1),(.32,3.3),(.38,2.9),(.34,2.55),(0,2.4)]; M.flat(fl[::-1],-.561,y,'torso'); M.flat([(x*.55,2.62+(z-2.55)*.55) for x,z in fl][::-1],-.566,rj,'torso')
         for S,s in sides:
             x=s*1.51; aw=_limb(3.0,'armU.'+S,'armL.'+S); M.box((s*.82,-.01,3.02),(.48,1.18,2.0),rj,'torso',.09); M.box((s*.60,-.61,3.0),(.05,.04,1.9),st,'torso',0); M.box((s*.55,-.45,4.04),(.62,.34,.42),rj,'torso',.08,rot=RY(-s*.3)@RX(-.25)); M.box((s*.62,.15,4.08),(.32,1.0,.40),k,'torso',.08,rot=RY(-s*.3))
-            M.box((s*.85,-.63,2.4),(.34,.05,.30),k,'torso',.02,rot=RY(s*.3)); M.box((x,0,3.3),(1.10,1.10,1.38),rj,aw,.10,zcuts=6); [M.box((x,0,3.62-.17*i),(1.13,1.13,.07),y if i==1 else w,'armU.'+S,.01) for i in range(3)]; M.box((x,0,2.62),(1.12,1.12,.16),k,'armL.'+S,.04); M.box((x,0,2.2),(1.05,1.05,.40),k,'armL.'+S,.06); [M.box((x-.3+.2*i,-.54,2.26),(.14,.08,.12),st,'armL.'+S,.02) for i in range(4)]
+            M.box((s*.85,-.63,2.4),(.34,.05,.30),k,'torso',.02,rot=RY(s*.3)); M.box((x,0,3.3),(1.10,1.10,1.38),rj,aw,.10,zcuts=6); [M.box((x,0,3.62-.17*i),(1.13,1.13,.07),y if i==1 else w,'armU.'+S,.01) for i in range(3)]; M.box((x,0,2.62),(1.12,1.12,.16),k,'armL.'+S,.04); M.box((x,0,2.18),(1.06,1.06,.42),k,'armL.'+S,.06); [M.box((x-.3+.2*i,-.54,2.26),(.14,.08,.12),st,'armL.'+S,.02) for i in range(4)]
             M.box((s*.505,-.52,1.12),(.66,.10,.46),y,'legL.'+S,.04); M.box((s*.505,-.585,1.12),(.36,.04,.2),k,'legL.'+S,.01); [M.box((s*.505+.12*(-1)**i,-.50,1.72-.12*i),(.42,.03,.05),sk,'legU.'+S,0,rot=RY(.2*(-1)**i)) for i in range(2)]; M.box((s*.505,-.10,.38),(1.06,1.24,.44),rj,'legL.'+S,.09); M.box((s*.505,-.10,.13),(1.10,1.32,.14),w,'legL.'+S,.03); [M.box((s*.505,-.70,.36+.10*i),(.44,.05,.045),w,'legL.'+S,0) for i in range(3)]
         belt(M,2.10,k,y,2.10); M.tube([(-.4,-.63,2.06),(-.75,-.68,1.7),(-1.02,-.4,2.0)],.035,st,'torso',n=6); M.box((0,.62,3.15),(1.2,.04,1.2),k,'torso',.02); M.flat([(x*1.5,2.35+(z-2.4)*1.15) for x,z in fl],0,y,'torso')
         for i in range(len(M.v)-len(fl),len(M.v)): M.v[i].y=.645

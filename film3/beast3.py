@@ -157,7 +157,7 @@ def night(t,pos,yaw=0,sc=1,spread=1,flap=0,loose=0,heat=1,eyes=1,tail=1,wings=1,
     for o,s in WING: w=_wv(spread,flap,t+(s<0)*.2); w=w*np.array([s,1,1]); move(o,sc*(w@R[ch].T)+O[ch]); o.hide_render=wings<=0
     move(TAIL,sc*(tailv(t,1,tail-1)@R[h].T)+O[h])
     for o in NIGHT: o.hide_render=o in[w[0] for w in WING] and wings<=0
-    SKIN.node_tree.nodes['heat'].inputs[1].default_value=heat*(2.4+.8*sin(t*5)); EYEM.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=8*min(1.6,eyes); GUL.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=4*heat; return lambda b,q: sc*(R[BN.index(b)]@np.array(q,float))+O[BN.index(b)]
+    SKIN.node_tree.nodes['heat'].inputs[1].default_value=heat*(2.4+.8*sin(t*5)); EYEM.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=8*min(1.6,eyes); GUL.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=1.6*heat; return lambda b,q: sc*(R[BN.index(b)]@np.array(q,float))+O[BN.index(b)]
 
 # ---- its hand alone: palm faces -Y, fingers up, 9 high, plumed at the wrist
 def _hand():

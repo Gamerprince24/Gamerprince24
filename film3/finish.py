@@ -42,10 +42,10 @@ def frame(f):
     s=min(N-1,int(round(src(t)*FPS))) if any(a<=t<a+c for a,_,c in HOLD) else f; s=s if os.path.exists(f'{D}/{s:05d}.jpg') else f; im=cv2.imread(f'{D}/{s:05d}.jpg'); shot,(px,py,_)=json.load(open(f'{D}/{s:05d}.json')); cx,cy=np.clip(px,.1,.9)*X,np.clip(1-py,.2,.75)*Y
     if im.shape[0]!=Y: im=cv2.resize(im,(X,Y),interpolation=cv2.INTER_LANCZOS4)
     h=curve(t,[(PORT-.1,0),(PORT+.3,3.2),(S['ignored'],3.4),(S['ran'],2.6),(HIT,3.5),(SHATTER,2.5),(S['face'],0),(S['save'],0),(BOOM,5),(S['dies']+1,4),(S['kill'],0),(WHITE-1,0),(WHITE,4),(WHITE+1.6,0)])
-    if h>.05: dx=np.sin(yy/33+t*7)*np.sin(yy/91-t*4.3+xx/170)*h; dy=np.sin(xx/41-t*6)*h*.6; im=cv2.remap(im,xx+dx,yy+dy,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)   # heat over the square
+    if h>.05: dx=np.sin(yy/33+t*7)*np.sin(yy/91-t*4.3+xx/170)*h; dy=np.sin(xx/41-t*6)*h*.6; im=cv2.remap(im,(xx+dx).astype(np.float32),(yy+dy).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)   # heat over the square
     for e,sp in((LAND,1500),(HIT,1500),(BOOM,1500),(WHITE,1700)):   # the ring of pressure bends what is behind it
         q=t-e
-        if 0<q<.7: r=np.hypot(xx-cx,(yy-cy)*1.15)+1; w=np.exp(-((r-60-q*sp)/80)**2)*34*(1-q/.7); im=cv2.remap(im,xx-(xx-cx)/r*w,yy-(yy-cy)/r*w,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+        if 0<q<.7: r=np.hypot(xx-cx,(yy-cy)*1.15)+1; w=np.exp(-((r-60-q*sp)/80)**2)*34*(1-q/.7); im=cv2.remap(im,(xx-(xx-cx)/r*w).astype(np.float32),(yy-(yy-cy)/r*w).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     g=im.astype(np.float32)/255
     k=sum(a*.11*np.exp(-(t-e)*6) for e,a in RAD if 0<=t-e<.7)
     if k>.004: g=radial(g,cx,cy,k).astype(np.float32)
@@ -56,7 +56,7 @@ def frame(f):
     st=curve(t,[(PORT,0),(PORT+.1,1),(S['face'],.5),(S['future'],.3),(WHITE-2,.6),(WHITE,1.3),(S['faded'],.5),(S['lit'],0)]); bl=cv2.GaussianBlur(hot,(0,0),4)*.36+cv2.GaussianBlur(hot,(0,0),20)*.40+(cv2.GaussianBlur(hot,(0,0),sigmaX=46,sigmaY=1.1)*.55*st if st>0 else 0); g=1-(1-np.clip(g,0,1))*(1-np.clip(cv2.resize(bl.astype(np.float32),(X,Y))*.75,0,1))
     # evening gold -> blood -> violet dusk -> clean dawn -> a dawn that is a little too cold
     dusk=curve(t,[(S['red'],0),(S['red']+.6,1),(WHITE-.05,1),(WHITE+.4,0)]); hall=S['chooses']-.15<t<S['takes']+(T['takes'][1]-S['takes'])*.52
-    l=g.mean(2,keepdims=True); g=np.clip(l+(g-l)*(1.42-.14*dusk),0,1); g=g**(.92-.02*dusk-.10*hall); c=.62; g=g*g*(3-2*g)*c+g*(1-c); lo_=(1-l)**2; g=g+lo_*np.array([.030,.004,.014],np.float32)*(.5+.5*dusk); g=g*(1+np.array([-.05,.0,.045],np.float32)*(1-dusk)*(t<S['mirror'])+np.array([.05,.0,-.04],np.float32)*(t>S['mirror'])); g*=VG; g+=GR[f%8]*(.35+.65*(1-g))
+    l=g.mean(2,keepdims=True); g=np.clip(l+(g-l)*(1.42-.34*dusk),0,1); g=g**(.92-.02*dusk-.10*hall); c=.62; g=g*g*(3-2*g)*c+g*(1-c); lo_=(1-l)**2; g=g+lo_*np.array([.030,.004,.014],np.float32)*(.5+.5*dusk); g=g*(1+np.array([-.05,.0,.045],np.float32)*(1-dusk)*(t<S['mirror'])+np.array([.05,.0,-.04],np.float32)*(t>S['mirror'])); g*=VG; g+=GR[f%8]*(.35+.65*(1-g))
     v=sum(a*(1-(t-e)/d) for e,d,a in LINES if 0<=t-e<d)
     if v>0: L=lines(cx,cy,f,v)[...,None]; g=g*(1-L)+L*np.array((1,.97,.99) if t<BOOM+.5 or t>WHITE else (1,1,1),np.float32)
     for e,_,_ in FLASH[2:]:

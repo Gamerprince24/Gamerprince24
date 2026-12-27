@@ -30,6 +30,8 @@ def slots():   # (datablock, path, getter owner, attribute): everything state() 
     for g in bpy.data.node_groups:   # the glow hulls' slide behind the body
         if g.name.startswith('back'):
             for k in('Scale','Translation'): q=g.nodes['t'].inputs[k]; yield g,q.path_from_id('default_value'),q,'default_value'
+    for g in bpy.data.node_groups:   # a body eaten away
+        if g.name=='dissolve': q=next(n for n in g.nodes if n.type=='COMPARE').inputs[1]; yield g,q.path_from_id('default_value'),q,'default_value'
     for q in(*bpy.data.materials,*bpy.data.worlds):
         nt=q.node_tree
         for n in nt.nodes if nt else():
@@ -40,13 +42,14 @@ def slots():   # (datablock, path, getter owner, attribute): everything state() 
 def bake(out,state,FX,END,FPS,shots,audio):
     SC=bpy.context.scene; N=int(END*FPS); cuts=[int(np.ceil(t*FPS-1e-4)) for t,_ in shots]
     F=sorted({*range(0,N,2),N-1,*cuts,*(c-1 for c in cuts if c)}); x=np.array(F,float); fx=[o for o in FX if len(o.data.vertices)>0 and o.name not in('AuraDome','AuraCore')]
+    edge={*cuts,*(c-1 for c in cuts)}   # big creatures: a shape every 8th frame and at each cut, straight lines between
     S=list(slots()); rows=[]; co={o.name:{} for o in fx}
     for f in F:
         state(f/FPS); r=[]
         for _,_,o,a in S: v=getattr(o,a); r.append(tuple(v) if hasattr(v,'__len__') else(float(v),))
         rows.append(r)
         for o in fx:
-            if not o.hide_render: c=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',c); co[o.name][f]=c
+            if not o.hide_render and (len(o.data.vertices)<3000 or f%8==0 or f in edge): c=np.empty(len(o.data.vertices)*3,np.float32); o.data.vertices.foreach_get('co',c); co[o.name][f]=c
         if f%300==0: print('sampled',f,flush=True)
     acts={}
     def act(idb):
