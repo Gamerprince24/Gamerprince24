@@ -6,13 +6,11 @@ D_=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,D_); import voi
 W=os.environ['WORK']; FPS=int(os.environ.get('FPS',60)); X,Y=1080,1920; FP=D_+'/../film/Lilita.ttf'
 T=json.load(open(W+'/timing.json')); D,OUT,AU=(sys.argv[1:4]+['']*3)[:3]; N=int(T['end']*FPS); A,B=(int(sys.argv[4]),int(sys.argv[5])) if len(sys.argv)>5 else (0,N)
 cv2.setNumThreads(1); CAP=[]
-for l in voice.L:   # one or two words at a time, timed by letter count
-    for id,tx,_ in l[4]:
-        if id=='ha': continue
-        w=re.sub(r'<\w+> *','',tx).replace('...','').replace('!!','!').split(); ch=[]
-        while w: n=2 if len(w)>1 and len(w[0]+w[1])<12 and len(w)!=3 else 1; ch.append(' '.join(w[:n])); w=w[n:]
-        a,b=T[id]; b+=.06; q=[len(c)+1.5 for c in ch]; t=a
-        for c,l_ in zip(ch,q): CAP.append((t,t+(b-a)*l_/sum(q),c,l[0])); t+=(b-a)*l_/sum(q)
+for id,who,tx,*_ in voice.L:   # one or two words at a time, timed by letter count
+    w=tx.replace('...','').split(); ch=[]
+    while w: n=2 if len(w)>1 and len(w[0]+w[1])<12 and len(w)!=3 else 1; ch.append(' '.join(w[:n])); w=w[n:]
+    a,b=T[id]; b+=.06; q=[len(c)+1.5 for c in ch]; t=a
+    for c,l_ in zip(ch,q): CAP.append((t,t+(b-a)*l_/sum(q),c,who)); t+=(b-a)*l_/sum(q)
 GO,RE,PU,YE=(255,200,45),(255,75,55),(190,105,255),(255,236,60)
 KEY_={**dict.fromkeys(('gold','legendary','mayor','ten','pay','paying','raise'),GO),**dict.fromkeys(('fell','fall','falls','stomped','breaks','still'),RE),**dict.fromkeys(('shadow','king','king.','him','cracks','shaking'),PU),**dict.fromkeys(('aura','me','everything','everyone','what','standing'),YE)}
 def art(tx,i,v):   # words pop in white, key words in their colour; the Mayor speaks in gold, the King in violet
