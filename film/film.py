@@ -185,6 +185,11 @@ def rings(t,x,y,z,t0,sp=24,th=.5,gap=.28):
 def cracks(k,glowk):
     n=np.arange(16); g=np.clip(k*17-n,0,1)*(1-n/20); CRD.set(CP,np.tile(.26*g,(12,1)),True); q=CP.copy(); q[...,2]+=.012; CRK.set(q,np.tile(.12*g*glowk,(12,1)),True); galpha(M_['crk'],1,8*glowk)
 STORM=Ribbon('Storm',7,14,glow('storm',(.72,.5,1),9)); BIRD=Ribbon('Birds',9,3,mat('birdm',(.03,.03,.04),1)); LEAF=Cloud('Leaves',46,mat('leaffall',(.75,.33,.08),.8)); FOG=Cloud('Fog',34,soft('fogm',(.3,.27,.5),.16),'puff'); FX+=[STORM.o,BIRD.o,LEAF.o,FOG.o]
+SWT=Cloud('Sweat',10,mat('sweat',(.25,.75,1),.08),'drop'); FX.append(SWT.o)
+def sweat(t,r,k=1):   # cartoon nerves: one fat drop slides down the temple, small ones pop off close to the head
+    c=chest(r,4.5); s=r.scale.x; i=np.arange(6); a=np.where(i%2,1,-1); f=(t*np.where(i<1,.55,1.3)+i*.39)%1; big=i<1
+    x=np.where(big,.7,.95+f*.3)*a; z=np.where(big,.55-.75*f,.55+f*.75-f*f*.5)
+    SWT.set(np.concatenate([np.stack([c.x+x*s,np.full(6,c.y)-np.where(big,1.25,.6)*s,c.z+z*s],1),np.zeros((4,3))]),np.concatenate([s*np.where(big,.27,.13)*k*np.sin(np.pi*np.clip(f*.9+.1,0,1)),np.zeros(4)]),np.concatenate([np.where(big,0,-a*.7),np.zeros(4)]))
 def storm(t,cx,cy,r=30,top=70,k=1,seed=0,n=7,w=.22):   # sky lightning, new strike every few frames
     q=np.random.default_rng(int(t*9)+seed); pts=[]; W_=[]
     for i in range(7):
@@ -286,12 +291,12 @@ def hero_lights(x=0,y=0,e=1,s=1): key((x-4.5*s,y-7,8),(x,y,4),430*e); rim((x+4.5
 def S_me(t,u):
     leaves(t,0,3,11)
     mood('day'); crowd(t,'day',(4,9,10,16,17,18,19)); town_auras(t,.8); put(HERO,0,-2,0,dir=(0,-1),sc=1); idle(HERO,t); k=ss(t,T['none'][0]-.2,T['none'][0]+.35); q=T['me'][0]
-    P(HERO,'head',.36*k-.05*(1-k),0,-.18*(1-k)*ss(t,q-.1,q+.25)); arms(HERO,(.75*k+.9*(1-k)*ss(t,q-.1,q+.2),.02),(.75*k,.02),1.05*k+1.4*(1-k)*ss(t,q-.1,q+.2),1.05*k); face(HERO,t,sad=.9*k,frown=.6*k,wide=.35*(1-k))
+    P(HERO,'head',.36*k-.05*(1-k),0,-.18*(1-k)*ss(t,q-.1,q+.25)); arms(HERO,(.75*k+.9*(1-k)*ss(t,q-.1,q+.2),.02),(.75*k,.02),1.05*k+1.4*(1-k)*ss(t,q-.1,q+.2),1.05*k); face(HERO,t,sad=1.4*k,frown=1.3*k,wide=.6*(1-k)); sweat(t,HERO,k)
     shoot((lerp(-2.6,2.0,ss(u,-.1,1.1)),-12.2,3.9),(0,-2,3.85),50,(0,-2.6,4.4),1.8); hero_lights(0,-2)
 def S_laugh(t,u):
-    mood('day'); crowd(t,'ring'); town_auras(t,.8); put(HERO,0,-1,0,dir=(-.25,-1),sc=1); idle(HERO,t,.3); P(HERO,'head',.3,0,-.15); P(HERO,'torso',.1); arms(HERO,(.1,-.02),(.1,-.02),.2,.2); face(HERO,t,sad=1,frown=1,lookL=.6)
+    mood('day'); crowd(t,'ring'); town_auras(t,.8); put(HERO,0,-1,0,dir=(-.25,-1),sc=1); idle(HERO,t,.3); P(HERO,'head',.3,0,-.15); P(HERO,'torso',.1); arms(HERO,(.1,-.02),(.1,-.02),.2,.2); face(HERO,t,sad=1.5,frown=1.5,wide=.3,lookL=.6); sweat(t,HERO)
     put(BULLY,3.6,3.4,0,dir=(-.8,-1),sc=1.08); laugh(BULLY,t); k=ss(t,T['kid'][0]-.3,T['kid'][0]); P(BULLY,'armU.R',lerp(.7,1.5,k),.05); P(BULLY,'armL.R',lerp(1.5,.05,k)+.06*sin(t*13))
-    face(BULLY,smile=1,angry=.7,open=.25+talk(t,'kid') if k>.5 else .8); shoot((lerp(-4.6,-2.2,ss(u,0,1)),-15.5,5.2),(1.0,1,3.5),42,(1,0,4),3.2); hero_lights(0,-1); alight(0,(4,2,4),250,RED)
+    face(BULLY,smile=1.3,angry=.9,open=.4+1.1*talk(t,'kid') if k>.5 else 1.3); shoot((lerp(-4.6,-2.2,ss(u,0,1)),-15.5,5.2),(1.0,1,3.5),42,(1,0,4),3.2); hero_lights(0,-1); alight(0,(4,2,4),250,RED)
 def S_mayor(t,u):
     mood('day'); Z=2.85; Y=48.6; put(MAYOR,0,Y,Z,dir=(0,-1),sc=1.15); idle(MAYOR,t); k=pop(t,T['mayor'][0]+.55,.5); P(MAYOR,'head',-.12); arms(MAYOR,(.1,1.15*k),(.1,1.15*k),.35*k,.35*k); face(MAYOR,t,smile=1,open=.15); galpha(SM['g'],.95*max(.35,k),8)
     rays(t,0,Y+1.4,Z+4,19,1.7*k,1.6); halos(t,0,Y,Z+3.4,2.6,1.6*k,GOLD); motes(GM,t,0,Y-1,Z-1,4.5,11,.13,.3); alight(0,(0,Y-4,Z+6),2600*k,GOLD); alight(1,(0,Y+2,Z+5),1500*k,GOLD)
@@ -370,7 +375,7 @@ def S_sun(t,u):
     u_=WM.u; q=(u_[:,0]+(t-b)*.5*k)%1; a=u_[:,1]*2*pi; e=(u_[:,2]-.35)*1.7; D=np.where(True,(1-q)*8*(1-k)+q*30*k,0)+.8; WM.set(np.stack([np.cos(a)*np.cos(e)*D,np.sin(a)*np.cos(e)*D,np.abs(4.5+np.sin(e)*D)],1),.08*(.4+u_[:,3])*(c+k)*np.where((np.sin(a)<-.5)&(D>5),0,1))   # none between lens and hero
     alight(0,(0,-6,7),500*c+1500*k*(1-.45*f),WHT); alight(1,(0,3,9),12000*k*(1-.4*f),(1,.82,.5)); shoot((21*sin(lerp(.4,-.5,ss(u,-.05,1.1))),-21*cos(lerp(.4,-.5,ss(u,-.05,1.1))),lerp(3.4,2.4,k)),(0,2,lerp(5.2,7.0,k)),32); duo_light(.9)
 def S_imp(t,u):
-    mood('white'); put(KING,0,0,0); king(t,0,14,0,dir=(0,-1),line='imp',wide=1,smile=0,sad=1,angry=.2); s=.03*sin(t*37); P(KING,'torso',-.12+s); P(KING,'head',-.05+s,0,.12*sin(t*5)); arms(KING,(1.5+s,.35),(1.9-s,.1),1.1,1.55); legs(KING,.6,-.3,.8,.6); lift(KING,-.35); smoke(t,0,15,0,5,2,1.0); u_=VM.u; f=(u_[:,0]+t*.9)%1; VM.set(np.stack([(u_[:,1]-.5)*5,14+f*11,1+u_[:,2]*8],1),.2*np.sin(np.pi*f))   # his shadow blows off him
+    mood('white'); put(KING,0,0,0); king(t,0,14,0,dir=(0,-1),line='imp',wide=1.5,smile=0,sad=1.4,angry=.2); sweat(t,KING); s=.03*sin(t*37); P(KING,'torso',-.12+s); P(KING,'head',-.05+s,0,.12*sin(t*5)); arms(KING,(1.5+s,.35),(1.9-s,.1),1.1,1.55); legs(KING,.6,-.3,.8,.6); lift(KING,-.35); smoke(t,0,15,0,5,2,1.0); u_=VM.u; f=(u_[:,0]+t*.9)%1; VM.set(np.stack([(u_[:,1]-.5)*5,14+f*11,1+u_[:,2]*8],1),.2*np.sin(np.pi*f))   # his shadow blows off him
     motes(WM,t,0,8,0,7,9,.09,.4); alight(0,(0,5,5),2600,(1,.86,.6)); shoot((lerp(2.4,1.0,u),-1.2,2.4),(0,14,5.9),45,None,2,-.08); rim((-6,22,12),(0,14,6),2500,(.6,.4,1)); key((3,3,7),(0,14,6),2200,(1,.88,.65)); crowd(t,'sad',(3,4,9,10,11,12,16,17,18,19,1,2,13,14,0,15))
 def S_smile(t,u):
     awaken(1,1)
