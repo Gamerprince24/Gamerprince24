@@ -27,6 +27,9 @@ def slots():   # (datablock, path, getter owner, attribute): everything state() 
     for c in bpy.data.cameras:
         yield c,'lens',c,'lens'
         for a in('use_dof','focus_distance','aperture_fstop'): yield c,'dof.'+a,c.dof,a
+    for g in bpy.data.node_groups:   # the glow hulls' slide behind the body
+        if g.name.startswith('back'):
+            for k in('Scale','Translation'): q=g.nodes['t'].inputs[k]; yield g,q.path_from_id('default_value'),q,'default_value'
     for q in(*bpy.data.materials,*bpy.data.worlds):
         nt=q.node_tree
         for n in nt.nodes if nt else():
