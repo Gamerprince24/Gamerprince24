@@ -444,3 +444,4 @@ if __name__=='__main__':
             p=f'{a[1]}/{f:05d}.jpg'
             if os.path.exists(p): continue
             i,h=state(f/FPS); json.dump([i,h],open(p[:-3]+'json','w')); R.filepath=p[:-4]+'_tmp.jpg'; q=time.time(); bpy.ops.render.render(write_still=True); os.replace(R.filepath,p); print('frame',f,SHOTS[i][1].__name__,round(time.time()-q,2),flush=True)
+    if a[0]=='blend': import bake; bake.bake(a[1],state,FX,END,FPS,[(t,f.__name__[2:]) for t,(_,f) in zip(TS,SHOTS)],W+'/mix.wav')
