@@ -3,7 +3,9 @@ import os,sys
 D=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[D,D+'/../film',D+'/../film2']; os.environ.update(TOWN='town3',CAST='cast3')
 import engine
 from engine import *
-TW=engine.town; ST=lambda k:T[k][0]; EN=lambda k:T[k][1]; JAKE=BULLY; JAKE.name='Jake_rig2'; MV=TW.MOVE
+import beast3 as NB
+from beast3 import night,claw,horn,plume,doves
+TW=engine.town; FX+=NB.ALLB; ST=lambda k:T[k][0]; EN=lambda k:T[k][1]; JAKE=BULLY; JAKE.name='Jake_rig2'; MV=TW.MOVE
 CRIM=(1,.05,.04); SIL=(.80,.90,1)
 #        sun colour, energy, dir | horizon, mid, top, strength | window, lamp, moon colour, moon, star
 MOOD['gold']=((1,.70,.40),4.8,(.92,.12,-.72),(1,.62,.36),(.30,.55,.78),(.05,.20,.50),.85,2.2,5,(1,.95,.85),.4,.0)
@@ -30,76 +32,21 @@ def rays(t,x,y,z,L=16,k=1,w=1.1):   # a burst of spikes, wide at the heart, gone
     for i in range(16): a=i*2*pi/16+t*.13+.1*sin(i*3); l=L*(.55+.45*sin(i*2.3+t*2)**2); p.append([(x+cos(a)*.3,y,z+sin(a)*.3),(x+cos(a)*l,y,z+sin(a)*l)]); ww.append([w*(.34+.2*sin(i*1.7)),0])
     RAY.set(p,ww); galpha(M_['ray'],.30*k)
 def beam(x,y,w,k=1,col=(1,.92,.78)): engine.beam(x,y,w*.62,k*.36,col)
-class Vox:
+class Vox:   # a swarm of splinters, no two alike, each with its own place and turn. long axis x
     def __init__(s,name,n,m,shadow=True):
-        M=C.Mesh(); [TW.bx(M,(0,0,0),(2,2,2),m,b=.16) for _ in range(n)]; s.o=TW.static(M,name); s.b=np.array([tuple(v) for v in M.v[:24]]); s.n=n; s.o.visible_shadow=shadow; s.o.hide_render=True; s.u=np.random.default_rng(n).random((n,8)); FX.append(s.o)
+        q=np.random.default_rng(n); M=C.Mesh(); B=[]
+        for _ in range(n):
+            a=np.sort(q.random(6))*2*pi+np.arange(6)*.35; a=np.linspace(0,2*pi,7)[:6]+q.uniform(-.3,.3,6); w=q.uniform(.55,1.05,6); x=q.uniform(-.45,.45,6); v=[(1.75+q.random()*.6,q.uniform(-.2,.2),q.uniform(-.2,.2)),(-1.3-q.random()*.4,q.uniform(-.2,.2),q.uniform(-.2,.2))]+[(x[i],cos(a[i])*w[i],sin(a[i])*w[i]) for i in range(6)]; B.append(v); M.add(v,[[0,2+i,2+(i+1)%6] for i in range(6)]+[[1,2+(i+1)%6,2+i] for i in range(6)],m,'x')
+        s.o=TW.static(M,name); s.b=np.array(B); s.n=n; s.o.visible_shadow=shadow; s.o.hide_render=True; s.u=q.random((n,8)); FX.append(s.o)
     def set(s,p,h,R=None):   # p (n,3) centre, h (n,) or (n,3) half size, R (n,3,3)
-        h=np.asarray(h,float); h=h[:,None] if h.ndim==1 else h; b=s.b[None]*h[:,None,:]
+        h=np.asarray(h,float); h=h[:,None] if h.ndim==1 else h; b=s.b*h[:,None,:]
         if R is not None: b=np.einsum('nij,nkj->nki',R,b)
-        if s.o.name in('LooseBlocks','LightBlocks','ShadowBlocks'): b=b*near(p,4,5)[:,None,None]
-        s.o.data.vertices.foreach_set('co',(b+np.asarray(p)[:,None]).ravel().astype(np.float32)); s.o.data.update(); s.o.hide_render=False
+        b=b*near(p,4,5)[:,None,None]; s.o.data.vertices.foreach_set('co',(b+np.asarray(p)[:,None]).ravel().astype(np.float32)); s.o.data.update(); s.o.hide_render=False
 def rots(a,b,c):   # arrays of turns about x, y, z
     n=len(a); ca,sa,cb,sb,cc,sc=np.cos(a),np.sin(a),np.cos(b),np.sin(b),np.cos(c),np.sin(c); R=np.empty((n,3,3)); R[:,0]=np.stack([cb*cc,sa*sb*cc-ca*sc,ca*sb*cc+sa*sc],1); R[:,1]=np.stack([cb*sc,sa*sb*sc+ca*cc,ca*sb*sc-sa*cc],1); R[:,2]=np.stack([-sb,sa*cb,ca*cb],1); return R
-def shellgrid(c,d,s):   # blocks covering the outside of a box
-    n=[max(1,round(x/s)) for x in d]; o=[]
-    for i in range(n[0]):
-        for j in range(n[1]):
-            for k in range(n[2]):
-                if i in(0,n[0]-1) or j in(0,n[1]-1) or k in(0,n[2]-1): o.append([c[a]+((i,j,k)[a]+.5)*d[a]/n[a]-d[a]/2 for a in range(3)]+[d[a]/n[a]/2*.93 for a in range(3)])
-    return np.array(o)
-# ---- the Beast, faces -Y, 23 high. part: (name, parent, joint, boxes, glowing core)
-PARTS=[('hip',None,(0,0,8),[((0,0,8),(5.4,4,3))]),('chest','hip',(0,0,9),[((0,0,13.2),(9.6,5.6,7.2)),((0,1.6,17),(12.4,5,2.6))]),('head','chest',(0,-1.6,17),[((0,-2.8,19),(5.4,5.0,4.6))]),('jaw','head',(0,-1.6,16.9),[((0,-3.3,15.9),(4.4,4.2,1.4))]),
- *[(n+S,p,(s*a[0],a[1],a[2]),[((s*c[0],c[1],c[2]),d) for c,d in b]) for S,s in(('L',1),('R',-1)) for n,p,a,b in(('up','chest',(6.6,0,16.6),[((7.9,0,14.2),(3.6,3.6,6.4))]),('lo','up'+S,(7.9,0,11.2),[((8.0,-.4,7.6),(4.4,4.4,6.6))]),('claw','lo'+S,(8.0,-.4,4.4),[((8.0,-.9,3.2),(4.6,3.2,1.6))]),('leg','hip',(2.4,0,7.4),[((2.9,0,3.6),(3.6,3.8,7.2)),((2.9,-1.2,.7),(4.2,5.6,1.4))]))]]
-PN=[p[0] for p in PARTS]; _b=[];_o=[]; BCS=[]
-for i,(n,_,j,bs) in enumerate(PARTS):
-    for c,d in bs: g=shellgrid(c,d,1.25); _b.append(g); _o+=[i]*len(g); BCS.append((i,c,[x*.90 for x in d]))
-for S,s in(('L',1),('R',-1)):   # horns, claws, back spikes
-    for k in range(9): t=k/8; _b.append(np.array([[s*(2.4+4.4*sin(t*1.9)),-2.4-2.2*t,20.8+5.4*t-1.6*t*t]+[.86*(1-t*.86)]*3])); _o.append(PN.index('head'))
-    for f in range(4):
-        for k in range(3): _b.append(np.array([[s*(6.4+1.05*f),-2.3-.75*k,2.3-.95*k]+[.46*(1-.28*k)]*3])); _o.append(PN.index('claw'+S))
-for k in range(7): _b.append(np.array([[1.7*(k%2*2-1),3.6+.7*(k%3),12+1.3*k]+[.62,.62,1.35-.08*k]])); _o.append(PN.index('chest'))
-for i in range(6): _b.append(np.array([[-1.75+.7*i,-5.2,16.95,.24,.24,.52]])); _o.append(PN.index('head')); _b.append(np.array([[-1.75+.7*i,-5.2,16.75,.22,.22,.48]])); _o.append(PN.index('jaw'))
-BB=np.concatenate(_b); BO=np.array(_o); NB=len(BB)
-mb=mat('beast_block',(.030,.024,.042),.42,metal=.35); mb.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.35
-BEAST=Vox('ShadowBlocks',NB,mb); GLOWM=glow('beastcore',(.52,.05,1),2.2); BCORE=Vox('ShadowCore',len(BCS),GLOWM,False); EYES=Vox('ShadowEyes',5,glow('beasteye',(1,.80,.98),7),False)
-def pose_beast(**a):   # joint angles (x,y,z) per part -> (rotation, offset) of every part
-    X={}
-    for n,p,j,_ in PARTS:
-        r=a.get(n,(0,0,0)); R=RM('Z',r[2])@RM('Y',r[1])@RM('X',r[0]); j=np.array(j,float); L=(R,j-R@j)
-        if p: P0=X[p]; L=(P0[0]@L[0],P0[0]@L[1]+P0[1])
-        X[n]=L
-    return X
-def body(X,pos,yaw=0,sc=1):
-    Q=RM('Z',yaw); R=np.stack([Q@X[n][0] for n in PN]); O=np.stack([sc*(Q@X[n][1])+np.array(pos) for n in PN]); return sc*np.einsum('nij,nj->ni',R[BO],BB[:,:3])+O[BO],R[BO],R,O
-def beast(t,pos,yaw=0,sc=1,k=1,src=None,heat=1,eyes=1,sh=1,**a):   # k: how far the blocks have found their place, src: where they come from
-    p,R,PR,PO=body(pose_beast(**a),pos,yaw,sc); h=BB[:,3:]*sc; u=BEAST.u
-    if k<1:
-        order=np.argsort(np.argsort(BB[:,2]+u[:,0]*5))/NB; f=np.clip((k*1.5-order*.5),0,1); f=f*f*(3-2*f); f=f[:,None]; s=src(t,u) if callable(src) else np.array(src)[None]+(u[:,:3]-.5)*4
-        w=(1-f)*np.sin(f*pi); p=s*(1-f)+p*f+w*np.stack([np.cos(u[:,3]*9+t*5),np.sin(u[:,3]*9+t*5),u[:,4]],1)*4; a_=(1-f[:,0])*(4+t*3); R=rots(a_*u[:,5],a_*u[:,6],a_*u[:,7])@R
-    BEAST.set(p,h*sh,R)
-    if k>=.98 and heat>0:
-        c=np.array([c for _,c,_ in BCS]); i=np.array([i for i,_,_ in BCS]); BCORE.set(sc*np.einsum('nij,nj->ni',PR[i],c)+PO[i],np.array([d for *_,d in BCS])*sc/2,PR[i]); GLOWM.node_tree.nodes['em'].inputs[1].default_value=(.9+.35*sin(t*7))*heat*GE((.5,.05,1))*3
-        if eyes: hd=PN.index('head'); e=np.array([[1.35,-5.42,19.6],[-1.35,-5.42,19.6],[.80,-5.42,20.55],[-.80,-5.42,20.55],[0,-5.0,17.15]]); EYES.set(sc*np.einsum('ij,nj->ni',PR[hd],e)+PO[hd],np.array([[.62,.1,.26],[.62,.1,.26],[.30,.1,.15],[.30,.1,.15],[1.7,.1,.12*eyes]])*sc,np.repeat(PR[hd][None],5,0)@np.stack([RM('Y',.35),RM('Y',-.35),RM('Y',.3),RM('Y',-.3),np.eye(3)]))
-    return p
-# ---- a hand made of the same blocks, palm facing -Y, fingers up, 9 high
-_h=[];_f=[]
-for c,d in(((0,0,2.0),(4.6,1.9,4.0)),((0,.2,-3.0),(3.0,2.2,6.0))): g=shellgrid(c,d,.98); _h.append(g); _f+=[-1]*len(g)
-for f in range(4):
-    for k in range(4): g=shellgrid((-1.75+1.17*f,0,4.65+1.15*k),(1.06,1.15,1.1),.62); _h.append(g); _f+=[f*10+k]*len(g)
-for k in range(3): g=shellgrid((3.0+.55*k,-.2,1.6+.95*k),(1.2,1.2,1.1),.62); _h.append(g); _f+=[40+k]*len(g)
-HB=np.concatenate(_h); HF=np.array(_f); HAND=Vox('ShadowHand',len(HB),mb); HCORE=Vox('ShadowHandCore',2,GLOWM,False)
-def fist(t,pos,R0,curl,sc=1,k=1,src=None):   # curl 0 open .. 1 closed
-    p=HB[:,:3].copy(); Rs=np.repeat(np.eye(3)[None],len(p),0)
-    for f in range(5):
-        for j in range(4 if f<4 else 3):
-            a=-curl*(1.18 if f<4 else .55); piv=np.array([(-1.75+1.17*f),0,4.1]) if f<4 else np.array([2.4,-.2,1.2])
-            Q=np.eye(3); o=np.zeros(3)
-            for q in range(j+1): r=RM('X',-a) if f<4 else RM('Z',-curl*.6)@RM('Y',-a); pv=piv+np.array([0,0,1.15*q]) if f<4 else piv+np.array([.55*q,0,.95*q]); o=o+Q@(pv-r@pv); Q=Q@r
-            m=HF==(f*10+j if f<4 else 40+j); p[m]=(Q@p[m].T).T+o; Rs[m]=Q
-    p=sc*(R0@p.T).T+np.array(pos); Rs=R0[None]@Rs; u=HAND.u
-    if k<1: f=np.clip(k*1.5-np.argsort(np.argsort(HB[:,2]+u[:,0]*3))/len(HB)*.5,0,1)[:,None]; f=f*f*(3-2*f); s=src(t,u) if callable(src) else np.array(src)+(u[:,:3]-.5)*3; p=s*(1-f)+p*f; a_=(1-f[:,0])*6; Rs=rots(a_*u[:,5],a_*u[:,6],a_)@Rs
-    HAND.set(p,HB[:,3:]*sc,Rs)
-    if k>.98: HCORE.set(sc*(R0@np.array([[0,0,2.0],[0,.2,-3.0]]).T).T+np.array(pos),np.array([[2.05,.78,1.8],[1.3,.95,2.8]])*sc,np.repeat(R0[None],2,0)); GLOWM.node_tree.nodes['em'].inputs[1].default_value=(.9+.35*sin(t*7))*GE((.5,.05,1))*3
+mb=mat('night_glass',(.050,.018,.090),.12,metal=.25); _b=mb.node_tree.nodes['Principled BSDF'].inputs; _b['Emission Color'].default_value=(.35,.03,.8,1); _b['Emission Strength'].default_value=.22
+fist=lambda t,pos,R0,curl,sc=1,k=1,src=None: claw(t,pos,R0,curl,sc,k)
+ROCK=Vox('Rubble',90,TW.stone())
 CUBES=Vox('LooseBlocks',150,mb); WCUBE=Vox('LightBlocks',420,glow('lightblock',(.86,.94,1),2.2),False)
 
 # ---- the helmet: fourteen plates over a light that is waiting to get out. head space: centre = HC
@@ -108,23 +55,31 @@ def _plate(name,fn,c,v,w):
     M=C.Mesh(); fn(M)
     for i in range(len(M.v)): M.v[i]=M.v[i]-V(c)
     o=TW.static(M,name); o.rotation_mode='XYZ'; HEL.append((o,V(c),V(v),V(w))); FX.append(o)
-def poly(M,pts,y0,y1,m):   # slab cut to an outline, front at y0
-    n=len(pts); a=sum(pts[i][0]*pts[(i+1)%n][1]-pts[(i+1)%n][0]*pts[i][1] for i in range(n)); pts=pts if a>0 else pts[::-1]; cx,cz=sum(p[0] for p in pts)/n,sum(p[1] for p in pts)/n; q=[(cx+(x-cx)*.93,cz+(z-cz)*.93) for x,z in pts]
-    M.add([(x,y0,z) for x,z in q]+[(x,y0+.07,z) for x,z in pts]+[(x,y1,z) for x,z in pts],[list(range(n)),list(range(2*n,3*n))[::-1]]+[[k*n+i,(k+1)*n+i,(k+1)*n+(i+1)%n,k*n+(i+1)%n] for k in(0,1) for i in range(n)],m,'x')
+def _skull(x,z): a=abs(x); return .36*(a/1.06)**2.6-.13*math.exp(-(x/.13)**2)*(z<.45)*min(1,(1.0-abs(z+.1))*1.6)-.15*math.exp(-((z-.44+.30*a)/.11)**2)*(a<.95)+.13*math.exp(-((a-.60)/.20)**2-((z+.42)/.24)**2)+.10*math.exp(-((a-.44)/.24)**2-((z-.02)/.15)**2)+.16*max(0,-z-.55)*a-.10*math.exp(-(x/.30)**2-((z+.86)/.16)**2)
+def _brow(p):   # above the brow the plate rolls back over the crown
+    x,y,z=p; a=max(0,z-.45)*1.6/.65; return (x*(1-.30*(1-cos(a))),y+.65*(1-cos(a)),z if a==0 else .45+.65*sin(a))
+def poly(M,pts,y0,y1,m):   # plate cut to an outline, hammered over the skull, front at y0
+    import bmesh
+    b=bmesh.new(); f=b.faces.new([b.verts.new((x,0,z)) for x,z in pts])
+    for i in range(-10,11):
+        for co,no in(((i*.105,0,0),(1,0,0)),((0,0,i*.105),(0,0,1))): bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=co,plane_no=no)
+    b.verts.index_update(); b.normal_update(); up=sum(f.normal.y*f.calc_area() for f in b.faces)>0; F=[[v.index for v in (f.verts if not up else f.verts[:][::-1])] for f in b.faces]; bd=[(e.verts[0].index,e.verts[1].index) for e in b.edges if e.is_boundary]; P=[(v.co.x,v.co.z,any(e.is_boundary for e in v.link_edges)) for v in b.verts]; b.free()
+    M.add([_brow((x,y0+_skull(x,z)+.045*e,z)) for x,z,e in P],F,m,'x',True); n=len(P); M.add([_brow((x,y0+_skull(x,z)+.045,z)) for x,z,_ in P]+[_brow((x,y0+_skull(x,z)+.045+(y1-y0),z)) for x,z,_ in P],[[a_,b_,n+b_,n+a_] for a_,b_ in bd]+[[n+i for i in f[::-1]] for f in F],m,'x')
 _F=[[(-1.06,1.0),(-.10,1.0),(-.16,.52),(-.62,.36),(-1.06,.62)],[(-.10,1.0),(1.06,1.0),(1.06,.52),(.55,.40),(.12,.56),(-.16,.52)],[(-1.06,.62),(-.62,.36),(-.66,.10),(-1.06,.02)],[(-.62,.36),(-.16,.52),(.12,.56),(.10,.02),(-.10,-.16),(-.14,.14),(-.66,.10)],[(.12,.56),(.55,.40),(1.06,.52),(1.06,.08),(.62,.12),(.12,.14),(.10,.02)],
     [(-1.06,.02),(-.66,.10),(-.60,-.12),(-.22,-.30),(-.40,-.66),(-1.06,-.44)],[(-.14,.14),(-.10,-.16),(-.22,-.30),(-.60,-.12),(-.66,.10)],[(.12,.14),(.62,.12),(1.06,.08),(1.06,-.36),(.46,-.42),(.10,-.20),(.10,.02)],[(-.22,-.30),(-.10,-.16),(.10,.02),(.10,-.20),(.46,-.42),(.34,-1.0),(-.30,-1.0),(-.40,-.66)],[(-1.06,-.44),(-.40,-.66),(-.30,-1.0),(-.86,-1.0),(-1.06,-.80)],[(.46,-.42),(1.06,-.36),(1.06,-.80),(.86,-1.0),(.34,-1.0)]]
 for i,p in enumerate(_F): cx,cz=sum(q[0] for q in p)/len(p),sum(q[1] for q in p)/len(p); _plate('Mask%d'%i,lambda M,p=p:poly(M,p,-1.12,-.94,PLATE if i not in(1,3,6) else BONE),(cx,-1.03,cz),(cx*3.2,-2.6-abs(cz),1.2+cz*2.2),(3*sin(i*2),4*cos(i*3),3*sin(i*5)))
+K3=engine.K_; TRIM=mat('king_trim',(.34,.30,.42),.25,metal=.9)
 def _horn(s):
     def f(M):
-        TW.bx(M,(s*1.02,.02,.0),(.16,1.95,2.0),PLATE,b=.05); TW.bx(M,(s*1.12,-.1,.42),(.18,1.1,.5),BONE,b=.05)
-        for k in range(8): t=k/7; q=.52*(1-t*.84); TW.bx(M,(s*(1.26+.95*sin(t*1.7)),-.12-.35*t,.55+1.95*t*t+.25*t),(q,q,q+.10),BONE,TW.RY(s*(.75-.95*t)),.04)
+        K3.plate(M,(0,.06,0),(1.16,1.10,1.13),(s*.98,s*3.12),(-.95,.72),PLATE,'x',TRIM,26,12); K3.plate(M,(0,.06,0),(1.20,1.14,1.16),(s*1.02,s*2.3),(-.20,.12),BONE,'x',None,16,4)
+        K3.add(M,horn([(s*1.02,-.05,.42),(s*1.75,.10,.80),(s*2.35,.10,1.65),(s*2.35,-.25,2.65),(s*1.95,-.55,3.35)],.36,.09,14,40,.62),BONE,'x'); K3.add(M,horn([(s*1.05,-.10,-.30),(s*1.55,.0,-.55),(s*1.70,-.35,-.95)],.20,.05,10,14),BONE,'x'); K3.add(M,horn([(s*.98,.35,.70),(s*1.35,.75,1.25),(s*1.45,1.05,1.95)],.20,.06,10,16),BONE,'x')
     return f
 _plate('MaskSideL',_horn(1),(1.1,0,0),(4.2,1.2,2.6),(1,-3,2)); _plate('MaskSideR',_horn(-1),(-1.1,0,0),(-4.2,1.0,2.4),(1,3,-2))
-def _topp(M): TW.bx(M,(0,.02,1.06),(2.02,1.95,.16),PLATE,b=.05); [TW.bx(M,(0,-.8+.4*i,1.22+.10*(i%2)),(.18,.36,.34+.2*(i==0)),BONE,b=.04) for i in range(5)]; TW.bx(M,(0,.98,.0),(2.0,.14,2.0),PLATE,b=.05)
+def _topp(M): K3.plate(M,(0,.06,0),(1.14,1.08,1.14),(-pi,pi),(.70,1.57),PLATE,'x',TRIM,40,8); [K3.add(M,horn([(0,-.72+.36*i,1.00+.05*(i in(1,2,3))),(0,-.52+.44*i,1.42+.06*(i in(1,2))),(0,-.10+.52*i,1.72-.05*i)],.17,.04,9,12),BONE,'x') for i in range(5)]
 _plate('MaskTop',_topp,(0,.3,.8),(0,3.4,3.6),(-3,.4,.5))
-def _ey(M): [poly(M,[(s*.16,-.05),(s*.72,.20),(s*.68,.02),(s*.30,-.18)],-1.150,-1.02,VEYE) for s in(-1,1)]
+def _ey(M): [poly(M,[(s*.17,-.06),(s*.76,.22),(s*.70,.03),(s*.32,-.16)],-1.165,-1.10,VEYE) for s in(-1,1)]
 _plate('MaskEyes',_ey,(0,-1.1,0),(0,0,0),(0,0,0))
-def _in(M): TW.bx(M,(0,0,0),(1.90,1.86,1.92),SEAM,b=.05)
+def _in(M): M.ball((0,.02,0),1,SEAM,'x',(1.02,.90,1.02))
 _plate('MaskLight',_in,(0,0,0),(0,0,0),(0,0,0))
 MASKED=[True]
 def mask(t,r=None,gap=0,light=0,fall=None,eye=1,slow=.35,floor=0):   # call after the king is posed. gap: cracks open, fall: moment it comes apart
@@ -140,11 +95,14 @@ def mask(t,r=None,gap=0,light=0,fall=None,eye=1,slow=.35,floor=0):   # call afte
     SEAM.node_tree.nodes['em'].inputs[1].default_value=light*6; VEYE.node_tree.nodes['em'].inputs[1].default_value=eye*2.2*(.9+.1*sin(t*11))
 
 # ---- the portal: three machined rings, a whirlpool of night, torn cloud
-PRING=[]
-for k,(R0,n,w,m2) in enumerate(((17,34,1.5,VIO),(21.5,40,1.2,CRIM),(13,26,1.0,VIO))):
-    M=C.Mesh(); mm=mat('portal_block',(.05,.04,.075),.35,metal=.7); ge=glow('portal_edge%d'%k,m2,3.0)
-    for i in range(n): a=2*pi*i/n; TW.bx(M,(cos(a)*R0,sin(a)*R0,0),(w*(1.6 if i%4==0 else 1),2*pi*R0/n*.82,w*(2.2 if i%4==0 else 1)),mm,TW.RZ(a),.08); TW.bx(M,(cos(a)*(R0-w*.62),sin(a)*(R0-w*.62),0),(.22,2*pi*R0/n*.5,w*.5),ge,TW.RZ(a),0)
-    o=TW.static(M,'PortalRing%d'%k); o.visible_shadow=False; PRING.append(o); FX.append(o)
+PRING=[]; PMET=mat('portal_iron',(.05,.04,.075),.30,metal=.85); _r3=random.Random(6)
+for k,(R0,n,w,m2) in enumerate(((17,30,1.0,VIO),(21.8,36,.8,CRIM),(13,24,.7,VIO))):
+    M=C.Mesh(); ge=glow('portal_edge%d'%k,m2,3.0); pt=lambda a,q,z:(cos(a)*q,sin(a)*q,z)
+    for q,z,rr in((R0-w,-.25,.34),(R0+w,-.25,.34),(R0,.35,.62)): M.tube([pt(i*2*pi/120,q,z) for i in range(121)],rr,PMET,'x',n=9)
+    for i in range(n):
+        a=2*pi*i/n; big=i%3==0; K3.add(M,horn([pt(a,R0+w*.8,0),pt(a+.03,R0+w*(2.2+big),-.3),pt(a+.10,R0+w*(3.2+2.2*big),-1.2-big)],.42+.25*big,.05,9,14),PMET,'x'); K3.add(M,horn([pt(a+.05,R0-w*.8,0),pt(a+.02,R0-w*(1.8+big),-.5),pt(a-.05,R0-w*(2.3+1.2*big),-1.4)],.30,.05,8,10),PMET,'x')
+        g=[(0,-.5),(0,.5),(_r3.choice((-.4,.4)),_r3.uniform(.1,.5)),(_r3.choice((-.4,.4)),_r3.uniform(-.4,.1)),(0,-.5)]; M.tube([pt(a+(.5*2*pi/n)+x*1.5*w/R0,R0+y*1.7*w,-.55) for x,y in g],.10,ge,'x',n=5)   # runes on the underside
+    M.tube([pt(i*2*pi/120,R0-w*1.35,-.2) for i in range(121)],.12,ge,'x',n=6); o=TW.static(M,'PortalRing%d'%k); o.visible_shadow=False; PRING.append(o); FX.append(o)
 def _swirl():
     m=bpy.data.materials.new('swirl'); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear(); N=nt.nodes.new; K=nt.links.new; tc=N('ShaderNodeTexCoord'); sx=N('ShaderNodeSeparateXYZ'); K(tc.outputs['Object'],sx.inputs[0])
     def ma(op,a,b=None):
@@ -166,10 +124,47 @@ def portal(t,k=1,beamk=1,z=62):   # k: how wide it stands open
     a=u[:,0]*2*pi+t*(.35+.25*u[:,1]); R=(20+20*u[:,2])*(.35+.65*k); TORN.set(np.stack([c.x+np.cos(a)*R,c.y+np.sin(a)*R,c.z+2+9*u[:,3]-3*np.sin(a*2+t)],1),np.stack([3.2+4*u[:,4],3.2+4*u[:,4],1.6+1.6*u[:,5]],1)*min(1,k*1.3))
     if beamk: vb=[[(c.x+cos(q)*w*k,c.y+sin(q)*w*k,c.z-1),(c.x+cos(q)*w*1.5*k,c.y+sin(q)*w*1.5*k,-.5)] for q,w in[(i*2*pi/3+t*.4,6) for i in range(3)]]; BEAM.set(vb,[[4.0*k,5.5*k]]*3); tint(BEAM.o.data.materials[0],VIO); galpha(BEAM.o.data.materials[0],.065*beamk*k)
     alight(2,(c.x,c.y-6,c.z-22),60000*k*(.8+.2*sin(t*23)),VIO)
+TEND,_=NB.body('Tendrils',[(np.random.rand(26*8,3),NB._tf(26,8),NB.SKIN,0) for _ in range(9)]); TEND.visible_shadow=False; FX.append(TEND)
+def tendrils(t,k,reach=46,z=61):   # k: how far they are down
+    out=[]; s_=np.linspace(0,1,26)
+    for i in range(9): a=i*2*pi/9+.5; R_=11+3*sin(i*2.1); L=reach*(.6+.4*sin(i*1.7)**2)*max(.02,k); q=np.stack([cos(a)*R_*(1+.5*s_)+3.2*np.sin(s_*7-t*1.9+i*2)*s_,6+sin(a)*R_*(1+.4*s_)+3.2*np.cos(s_*6-t*1.6+i)*s_,z-L*s_+3*np.sin(s_*9+t*1.3+i)*s_**2],1); out.append(NB._tube(q,(1.5+.3*sin(i))*(1-s_)**.8+.05,8))
+    NB.move(TEND,np.concatenate(out)); TEND.hide_render=k<=0
+# ---- fire that has a shape: tongues of three colours, one inside the other
+TONG=[Ribbon('Tongue%d'%i,26,12,glow('tongue%d'%i,c,e,None,al)) for i,(c,e,al) in enumerate((((.95,.035,.008),4.2,.80),((1,.20,.015),4.6,.85),((1,.55,.08),4.6,.9)))]; FX+=[x.o for x in TONG]; _u=np.random.default_rng(12).random((26,7))
+def tongues(t,x,y,z,r=1.5,h=6,k=1,pal=None):
+    s_=np.linspace(0,1,12)[None]; to=V(cam.location)-V((x,y,z)); to.z=0; to.normalize()
+    for L,(m_,sc) in enumerate(((1,1),(.72,.62),(.46,.34))):
+        u=_u; a=u[:,0]*2*pi+t*.5*(u[:,1]-.5); f=(t*(1.5+u[:,2])+u[:,3])%1; H=h*m_*(.38+.62*u[:,4])*(.55+.45*np.sin(pi*f))*(1-.25*u[:,5]); R_=r*(.55+.55*u[:,5]); bx_,by_=x+np.cos(a)*R_-to.x*.0,y+np.sin(a)*R_*.8; w=(.62+.35*u[:,6])*sc*r*.62*k
+        P_=np.stack([bx_[:,None]*(1-s_*.38)+x*s_*.38+(.10+.42*s_)*s_*r*np.sin(s_*5.5-t*11-u[:,3:4]*9),by_[:,None]*(1-s_*.38)+y*s_*.38-.10*L*0+0*s_,z+.05+H[:,None]*s_],2); P_[...,0]+=to.x*.16*L; P_[...,1]+=to.y*.16*L
+        TONG[L].set(P_,w[:,None]*np.sin(pi*np.minimum(1,s_*.92+.10))**.8*(1-s_)**.42*(1+.18*np.sin(s_*9-t*15+u[:,1:2]*9)))
+        if pal: tint(TONG[L].o.data.materials[0],pal[L])
+FIRP=((.95,.035,.008),(1,.20,.015),(1,.62,.12))
+# ---- sparks: struck off, thrown, pulled down
+SPK=Ribbon('Sparks',90,5,glow('spark',(1,.62,.25),13)); FX.append(SPK.o); _v=np.random.default_rng(21).random((90,6))
+def sparks(t,ev,col=(1,.62,.25),g=16,w=.055):   # ev: (time,x,y,z,speed,upward bias)
+    e=np.array(ev,float)[np.arange(90)%len(ev)]; u=_v; q=np.maximum(0,(t-e[:,0]))[:,None]-np.linspace(.055,0,5)[None]*(1+u[:,5:6]); q=np.maximum(0,q); a=u[:,0]*2*pi; el=(u[:,1]*1.5-.45)+e[:,5]; sp=e[:,4]*(.35+.9*u[:,2]); d=np.stack([np.cos(a)*np.cos(el),np.sin(a)*np.cos(el),np.sin(el)],1)*sp[:,None]; k=(1-np.exp(-q*2.2))/2.2
+    p=e[:,None,1:4]+d[:,None]*k[...,None]; p[...,2]=np.maximum(.06,p[...,2]-.5*g*q*q); life=.35+.75*u[:,3]; o=np.clip(1-(t-e[:,0])/life,0,1)*(t>=e[:,0]); SPK.set(p,(w*o)[:,None]*np.array([.1,.5,.8,1,.6])[None]); tint(SPK.o.data.materials[0],col)
+# ---- a wall of force that runs outwards
+def _wall():
+    m=glow('wallm',VIO,4,None,1); nt=m.node_tree; N=nt.nodes.new; K=nt.links.new; at=N('ShaderNodeTexCoord'); sx=N('ShaderNodeSeparateXYZ'); K(at.outputs['Object'],sx.inputs[0]); no=N('ShaderNodeTexNoise'); no.name='n'; no.noise_dimensions='4D'; no.inputs['Scale'].default_value=9; no.inputs['Detail'].default_value=3; mp=N('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1,1,.35); K(at.outputs['Object'],mp.inputs[0]); K(mp.outputs[0],no.inputs['Vector']); p=N('ShaderNodeMath'); p.operation='SUBTRACT'; p.inputs[0].default_value=1; K(sx.outputs[2],p.inputs[1]); q=N('ShaderNodeMath'); q.operation='POWER'; q.inputs[1].default_value=2.2; K(p.outputs[0],q.inputs[0]); mr=N('ShaderNodeMapRange'); mr.inputs[1].default_value=.42; mr.inputs[2].default_value=.62; K(no.outputs[0],mr.inputs[0]); x=N('ShaderNodeMath'); x.operation='MULTIPLY'; K(mr.outputs[0],x.inputs[0]); K(q.outputs[0],x.inputs[1]); K(x.outputs[0],nt.nodes['al'].inputs[0]); return m
+WALLM=_wall(); M=C.Mesh(); M.add([(cos(i*2*pi/72)*(1+.12*j),sin(i*2*pi/72)*(1+.12*j),j) for j in(0,1) for i in range(72)],[[i,(i+1)%72,72+(i+1)%72,72+i] for i in range(72)],WALLM,'x',True); WALL=TW.static(M,'ForceWall'); WALL.visible_shadow=False; FX.append(WALL)
+def wall(t,t0,x=0,y=0,h=9,sp=34,col=VIO,k=1):
+    q=t-t0; WALL.hide_render=not 0<q<2.2
+    if q>0: R_=.6+sp*1.5*(1-math.exp(-q*1.1)); c=cam.location; d=abs(math.hypot(c.x-x,c.y-y)-R_*1.06); WALL.location=(x,y,0); WALL.scale=(R_,R_,h*(1-math.exp(-q*7))*math.exp(-q*.8)+.02); WALLM.node_tree.nodes['n'].inputs['W'].default_value=q*2.2; tint(WALLM,col); galpha(WALLM,k*math.exp(-q*1.2)*min(1,d/6))
+def crater(t,t0,x=0,y=0,k=1,col=(.62,.10,1),sc=1.0):   # the square is torn open, light underneath
+    q=max(0,t-t0); g=1-math.exp(-q*9); cracks(g*(t>=t0),k*(.35+.9*math.exp(-q*1.4)+.12*sin(t*7))*(t>=t0)); CRD.o.location=CRK.o.location=(x,y,.05); CRD.o.scale=CRK.o.scale=(sc,sc,1); M_['crk'].node_tree.nodes['em'].inputs[0].default_value=(*col,1)
+# ---- the living things of the town
+CATS=[NB.cat('Cat%d'%i,a_,b_) for i,(a_,b_) in enumerate((((.85,.40,.12),(.95,.90,.82)),((.05,.05,.06),(.16,.15,.17)),((.62,.60,.62),(.92,.92,.92))))]
+for o,p_,y_,s_ in zip(CATS,((17.2,10.6,2.9),(-3.6,13.0,1.70),(24.0,2.0,1.45)),(-.9,-.5,-1.4),(1.0,1.0,1.05)): o.location=p_; o.rotation_euler=(0,0,y_); o.scale=(s_,)*3
+def life(t,wild=False):   # whales over the cloud sea, doves on the stones, cats where it is warm
+    for i in(0,1): a=t*.045+(1.9 if i else 1.15); R_=(104,84)[i]; NB.whale(i,t,(cos(a)*R_,sin(a)*R_,(30,52)[i]+2.5*sin(t*.4+i*2)),a+pi,(1.7,1.15)[i])
 # ---- places
 def at(place,m,b=None,k=0,run=None,clock=None,ruin=0):
     for p,os_ in TW.SET.items():
         for o in os_: o.hide_render=p!=place
+    CRD.o.scale=CRK.o.scale=(1,1,1); q=(b or m) if k>.5 else m; place=='plaza' and q in('gold','dawn','white3') and life(NOW[0])
+    for o in CATS: o.hide_render=place!='plaza'
+    E['strings'].hide_render=place!='plaza' or q in('doom','end')
     for o in TW.HOUSES: h=o['home']; q=ruin*(.5+.5*sin(h[0]*3.1+h[1])); o.location=(h[0],h[1],h[2]-5.5*q); o.rotation_euler=(.42*q*sin(h[1]),.36*q*cos(h[0]*2),h[5])
     mood(m,b,k); q=lerp(m in('blood','doom','end'),(b or m) in('blood','doom','end'),k); CROWD.clear(); dissolve(0); t=NOW[0]; TW.spin(t if run is None else run,clock=clock); TW.BG[0].hide_render=TW.BG[2].hide_render=place!='plaza'; TW.BG[1].hide_render=place!='plaza'
     MV['heart'].rotation_euler=(0,0,t*1.1); MV['heart'].location.z=6.5+.2*sin(t*1.7); E['fallmap'].inputs['Location'].default_value=(0,0,t*2.6*(run is None)); E['wave'].inputs['W'].default_value=t*.8; E['glassn'].inputs['W'].default_value=t*.5; TW.BG[0].rotation_euler=(0,0,t*.006)
@@ -183,7 +178,7 @@ def puff(t,ev,k=1):   # dust kicked out where something lands. ev: (time,x,y,rad
     u=PUFF.u; n=len(ev); i=np.arange(90)%n; e=np.array(ev,float)[i]; q=np.clip(t-e[:,0],0,9); R=e[:,3]*(1-np.exp(-q*4.2))*(.5+.6*u[:,1]); a=u[:,2]*2*pi; s=.62*k*(.4+.8*u[:,4])*np.clip(q*9,0,1)*np.exp(-q*1.5)*(.5+.22*e[:,3]); p=np.stack([e[:,1]+np.cos(a)*R,e[:,2]+np.sin(a)*R,.15+R*.2*u[:,3]+q*.5],1); PUFF.set(p,np.minimum(s,2.6)*near(p,6,8))
 def ash(t,x,y,r=14,h=12,k=1,up=1): u=ASH.u; f=(u[:,0]+up*t*.10*(.5+u[:,1]))%1; ASH.set(np.stack([x+(u[:,2]-.5)*2*r+1.5*np.sin(t*.8+u[:,3]*9),y+(u[:,4]-.5)*2*r,f*h],1),.075*k*(.4+u[:,5]),t*3*u[:,3])
 def rubble(t,t0,x,y,R0=2,R1=8,vz=7,k=1):   # paving blown up by a hit, falls back and stays
-    u=ROCK.u; a=u[:,0]*2*pi; q=max(0,t-t0); R=R0+(R1-R0)*u[:,1]*min(1,q*1.9)**.6; z=np.maximum(.1,(2+vz*u[:,2])*q-9*q*q); p=np.stack([x+np.cos(a)*R,y+np.sin(a)*R,z],1); ROCK.set(p,k*(.14+.42*u[:,3]**2)*(q>0)*near(p,5,6),q*6*(u[:,5]-.5)*(z>.12)+u[:,4]*6)
+    u=ROCK.u; a=u[:,0]*2*pi; q=max(0,t-t0); R=R0+(R1-R0)*u[:,1]*min(1,q*1.9)**.6; z=np.maximum(.1,(2+vz*u[:,2])*q-9*q*q); p=np.stack([x+np.cos(a)*R,y+np.sin(a)*R,z],1); w=q*6*(u[:,5]-.5)*(z>.12)+u[:,4]*6; ROCK.set(p,(k*(.14+.42*u[:,3]**2)*(q>0)*near(p,5,6))[:,None]*np.array([.62,1.1,.8]),rots(w,w*.7+u[:,6]*6,w*.5+u[:,2]*6))
 def wave(t,t0,x=0,y=0,k=1,col=(.7,.35,1),sp=26):
     c=cam.location; k*=min(1,max(0,(math.hypot(c.x-x,c.y-y)-max(0,t-t0)*sp)/9)); rings(t,x,y,.35,t0,sp,.42,.14); tint(M_['ring'],col,2.8); galpha(M_['ring'],.85*k*math.exp(-max(0,t-t0)*1.3))
 # ---- acting
@@ -195,7 +190,7 @@ def stride(r,t,x0,y0,dir,sp,t0,amp=.62):   # walks with feet that hold the groun
     d=V((*dir,0)).normalized(); s=r.scale.x; q=t-t0; r.location=(x0+d.x*sp*q,y0+d.y*sp*q,r.location.z); walk(r,q*sp/(s*2*sin(amp)*.98)*pi/2*1.0,amp); return r.location
 def shiver(r,t,k=1): a=t*43+r['s']; b=r.pose.bones; [setattr(b[n].rotation_euler,'z',b[n].rotation_euler.z+.035*k*sin(a+i)) for i,n in enumerate(('torso','head','armU.L','armU.R'))]
 def gold_aura(t,r,k=1): p=r.location; galpha(SM['g'],.85*k,6); motes(GM,t,p.x,p.y,p.z,2.6,8,.13,.4,k); halos(t,p.x,p.y,p.z+3.1*r.scale.x,2.2*r.scale.x,.75*k,(1,.42,.03)); tint(HALO.o.data.materials[0],(1,.42,.03),2.6); alight(0,(p.x,p.y-3.2,p.z+4.5),900*k*(.92+.08*sin(t*13)),GOLD)
-def red_flames(t,r,k=1,h=6): p=r.location; galpha(SM['r'],.85*k,6); flames(t,p.x,p.y+.35,p.z,1.55,h,k); alight(1,(p.x,p.y-3.0,p.z+4),1100*k*(.8+.2*sin(t*27)*sin(t*11)),(1,.30,.06))
+def red_flames(t,r,k=1,h=6): p=r.location; galpha(SM['r'],.85*k,6); tongues(t,p.x,p.y+.25,p.z,1.75,h*1.05,k,FIRP); flames(t,p.x,p.y+.35,p.z,1.7,h*1.5,.42*k); alight(1,(p.x,p.y-3.0,p.z+4),1100*k*(.8+.2*sin(t*27)*sin(t*11)),(1,.30,.06))
 def blue_sparks(t,r,k=1): p=r.location; galpha(SM['b'],.85*k,6); bolts(t,p.x,p.y,p.z,1.9,6) if k>.3 else None; alight(2,(p.x+1,p.y-3.2,p.z+4),900*k*(.6+.4*sin(t*31)),BLUE)
 def white_aura(t,x,y,z=0,k=1): galpha(SM['w'],.9*k,6); motes(WM,t,x,y,z,3.0,10,.14,.5,k); halos(t,x,y,z+3.1,2.1,.9*k,SIL); tint(HALO.o.data.materials[0],SIL,3.2); tint(M_['w'],SIL); alight(0,(x,y-3.4,z+4.6),1500*k*(.92+.08*sin(t*17)),SIL)
 
@@ -242,9 +237,9 @@ def blocks(t,drift=None,blade=None,rise=None):   # drift: (x,y,z,radius,k) block
     if blade:
         h,d,L_,k,fall=blade; w=u[50:120]; i=np.arange(70)/69; d=np.array(V(d).normalized()); sd=np.cross(d,[0,0,1]); sd/=np.linalg.norm(sd)+1e-9; up=np.cross(sd,d); r_=.34*(1-i)**.6; p=np.array(h)+d*(.2+L_*i)[:,None]+sd*((w[:,0]-.5)*r_*1.0)[:,None]+up*((w[:,1]-.5)*r_*2.6)[:,None]; g=np.clip(k*1.6-i*.6,0,1)[:,None]; g=g*g*(3-2*g); s_=p+(w[:,2:5]-.5)*5+np.array([0,0,-2.5]); p=s_*(1-g)+p*g; hs=(.20*(1-i)**.55+.05)*g[:,0]; ro=(1-g[:,0])*7
         if fall is not None: q=np.clip(t-fall-.55*(1-i)*w[:,5]-.10*w[:,6],0,9); p=p+np.stack([(w[:,3]-.5)*1.6*np.minimum(q,.9),(w[:,4]-.5)*1.6*np.minimum(q,.9),-4.9*q*q],1); ro=np.minimum(q,.8)*6*w[:,5]; p[:,2]=np.maximum(p[:,2],hs)
-        PP.append(p); HH.append(hs); RR.append(rots(ro*w[:,5],ro*w[:,6],ro*0+math.atan2(d[1],d[0])))
+        PP.append(p); HH.append(hs[:,None]*np.array([1.9,.75,1.0])); RR.append(rots(ro*w[:,5],ro*w[:,6]-math.asin(d[2]),ro*0+math.atan2(d[1],d[0])))
     if rise: x,y,Rr,H_,k=rise; w=u; a=w[:,0]*2*pi; R_=Rr*np.sqrt(.08+.92*w[:,1]); PP.append(np.stack([x+np.cos(a)*R_,y+np.sin(a)*R_,(w[:,2]*H_)*k+.2*np.sin(t*1.6+w[:,3]*9)*k],1)); HH.append((.12+.34*w[:,4]**2)*min(1,k*4)); RR.append(rots(t*w[:,5]*k,t*w[:,6]*k,a))
-    p=np.concatenate(PP)[:150]; h_=np.concatenate(HH)[:150]; r_=np.concatenate(RR)[:150]; n=150-len(p); CUBES.set(np.pad(p,((0,n),(0,0))),np.pad(h_,(0,n)),np.concatenate([r_,np.repeat(np.eye(3)[None],n,0)]))
+    p=np.concatenate(PP)[:150]; h_=np.concatenate([h if np.ndim(h)>1 else np.repeat(np.asarray(h)[:,None],3,1) for h in HH])[:150]; r_=np.concatenate(RR)[:150]; n=150-len(p); CUBES.set(np.pad(p,((0,n),(0,0))),np.pad(h_,((0,n),(0,0))),np.concatenate([r_,np.repeat(np.eye(3)[None],n,0)]))
 def bubble(x,y,z,Rr,k=1,col=SIL,core=0): DOME.location=(x,y,z); DOME.scale=(max(.01,Rr),)*3; DOME.hide_render=False; tint(M_['dome'],col,3.2); galpha(M_['dome'],.85*k); CORE.hide_render=core<=0; CORE.location=(x,y,z); CORE.scale=(max(.01,Rr*.55),)*3; tint(M_['core'],col); galpha(M_['core'],.5*core)
 def prop(name,fn): M=C.Mesh(); fn(M); o=TW.static(M,name); FX.append(o); return o
 LOAF=[prop('Loaf%d'%i,lambda M:(M.ball((0,0,0),.34,mat('crust',(.82,.47,.16),.7),'x',(1.5,1,.8)),[M.box((-.25+.25*j,-.02,.25),(.06,.34,.05),mat('flour',(.98,.92,.8),.9),'x',.01,rot=C.Matrix.Rotation(.4,4,'Z')) for j in range(3)])) for i in range(4)]
@@ -262,13 +257,13 @@ def others(t,act=scared,y=-4):
 
 # ================================================================ 1 the town and its story
 def S_town(t,u):
-    at('plaza','gold'); folk(t); dol(ss(u,-.2,1.2),(66,-98,58),(36,-82,46),(4,6,6),(2,10,12),30); birds(t+2)
+    at('plaza','gold'); folk(t); dol(ss(u,-.2,1.2),(66,-98,58),(36,-82,46),(4,6,6),(2,10,12),30); doves(t,2,-22,max(0,t-ST('town')-.7),8)
 def S_years(t,u):   # a hundred years run over the dial
     q=t-TS[TI['years']]; at('plaza','gold',run=t*5,clock=9.4+q*q*3.1+q*1.2); folk(t); dol(u,(-9,6,21),(7,3,25),(0,41,29),(0,41,31),30,33); birds(t)
 def S_legend(t,u):   # five children on five plinths, a hand of blocks comes down out of the dark
     at('legend','past'); k=ss(u,.0,.85)
     for i,j in enumerate((16,19,18,17,7)): r=NP[j]; x=(i-2)*3.6; put(r,x,1.2-.9*abs(i-2),1.16+.55*(i==2),dir=(-x*.05,-1),sc=.62); scared(r,t); P(r,'head',-.42*k)
-    a=.10*sin(t*2.2); fist(t,(lerp(-7,0,k)+.6*sin(t*1.4),2.6,lerp(17,9.8,k)+a),RM('Y',.14*sin(t))@RM('X',pi*.92),.22+.12*sin(t*3),1.0,ss(u,-.2,.45),lambda t,u_:np.stack([-6+(u_[:,0]-.5)*18,9+6*u_[:,1],14+9*u_[:,2]],1))
+    night(t,(0,17,-6),sc=1.05,spread=.35+.4*k,heat=.5,eyes=.3+.9*ss(u,.25,.5),chest=(.35,0,0),head=(.10,0,.05*sin(t)),upL=(.4,-.5,0),upR=(.4,.5,0)); a=.10*sin(t*2.2); fist(t,(lerp(-7,0,k)+.6*sin(t*1.4),2.6,lerp(17,9.8,k)+a),RM('Y',.14*sin(t))@RM('X',pi*.92),.22+.12*sin(t*3),1.0,ss(u,-.2,.45),lambda t,u_:np.stack([-6+(u_[:,0]-.5)*18,9+6*u_[:,1],14+9*u_[:,2]],1))
     fog(t,0,2,13,.8); motes(GM,t,0,0,0,12,9,.09,.12); dol(u,(-5.5,-16,3.0),(2.0,-15.0,3.6),(0,1.5,5.4),(0,1.5,6.2),27); key((-6,-9,12),(0,1,3),2600,(1,.80,.55)); rim((7,9,13),(0,1,5),4200,VIO); alight(0,(0,3.5,13),1600,VIO)
 def S_strong(t,u):   # the strongest one: he flexes, gold runs up his arms, fingers close behind him
     at('legend','past'); r=NP[18]; put(r,0,1.2,1.71,dir=(0,-1),sc=.62); a=TS[TI['strong']]; k=ss(t,a+.15,a+.55); idle(r,t,.5); P(r,'torso',-.08*k); arms(r,(1.5*k,.95*k),(1.5*k,.95*k),1.9*k+.04*sin(t*30),1.9*k); face(r,t,smile=1,angry=.7,open=.3*k)
@@ -277,7 +272,7 @@ def S_strong(t,u):   # the strongest one: he flexes, gold runs up his arms, fing
     motes(GM,t,0,1.2,1.7,1.5,5,.13,.5,k); halos(t,0,1.2,3.6,1.35,.8*k,(1,.42,.03)); tint(HALO.o.data.materials[0],(1,.42,.03),2.6); q=ss(u,.3,1); fist(t,(0,5.4-1.5*q,10.2-2.2*q),RM('X',pi*.86),.25+.2*q,1.1); fog(t,0,2,13,.7)
     dol(u,(2.8,-8.4,2.5),(1.4,-7.6,2.9),(0,1.2,4.3),(0,1.2,4.7),30,None,(0,1.2,4),3); key((-4,-6,9),(0,1.2,4.5),1100,(1,.82,.55)); rim((4,7,10),(0,1.2,4.5),2400,VIO); alight(0,(0,-1,4),260*k,GOLD)
 def S_takes(t,u):   # the fist shuts; the gold is torn out of him
-    at('legend','past'); r=NP[18]; a=TS[TI['takes']]; k=ss(t,a+.05,a+.5); d=ss(u,.55,.95); z=1.71+1.0*k*(1-d); put(r,0,1.2,z,dir=(0,-1),sc=.62); idle(r,t,.3); shiver(r,t,2*k*(1-d)); P(r,'torso',-.25*k+.5*d); P(r,'head',-.4*k+.8*d); arms(r,(-.35*k+.5*d,.7*k*(1-d)),(-.35*k+.5*d,.7*k*(1-d)),.4,.4); legs(r,.15*k,-.1*k,.4*k,.2*k); face(r,wide=k*(1-d),open=k*(1-d),sad=1)
+    at('legend','past'); r=NP[18]; a=TS[TI['takes']]; night(t,(0,17,-6),sc=1.05,spread=.75,heat=.8,eyes=1.2,jaw=(.35,0,0),chest=(.42,0,0),head=(.15,0,0),upL=(.4,-.5,0),upR=(.4,.5,0)); k=ss(t,a+.05,a+.5); d=ss(u,.55,.95); z=1.71+1.0*k*(1-d); put(r,0,1.2,z,dir=(0,-1),sc=.62); idle(r,t,.3); shiver(r,t,2*k*(1-d)); P(r,'torso',-.25*k+.5*d); P(r,'head',-.4*k+.8*d); arms(r,(-.35*k+.5*d,.7*k*(1-d)),(-.35*k+.5*d,.7*k*(1-d)),.4,.4); legs(r,.15*k,-.1*k,.4*k,.2*k); face(r,wide=k*(1-d),open=k*(1-d),sad=1)
     STR['g'].set([[(1.0*sin(i*2.1+x*5+t*3)*(1-x)*.9,1.2+.4*cos(i+x*4)*(1-x),z+2.6+(10.6-z-2.6)*x+.2*sin(x*9+t*8+i)) for x in np.linspace(0,1,22)] for i in range(8)],np.tile(np.sin(np.linspace(.15,pi*.92,22))*.085*k*(1-d),(8,1))); ORB['g'].set([(1.0*sin(i*2.1+q*5+t*3)*(1-q)*.9,1.2,z+2.6+(8-z)*q) for i in range(8) for q in[(t*1.6+i*.37)%1]],np.full(8,.13)*k*(1-d))
     fist(t,(0,1.9,12.6+.10*sin(t*30)*k),RM('X',pi*1.0),.25+.52*k,1.1); motes(GM,t,0,1.6,8,2.2,3,.12,.7,k); rays(t,0,2.6,10,9,.9*k*(1-d),.8); tint(M_['ray'],GOLD); fog(t,0,2,13,.7); dol(u,(-4.6,-9.5,2.2),(-3.6,-10.6,2.6),(0,1.4,6.0),(0,1.4,6.4),25); key((-4,-6,9),(0,1.2,4.5),900,(1,.82,.55)); rim((4,7,10),(0,1.2,5),2600,VIO); alight(0,(0,-1,9),900*k,GOLD)
 def S_survive(t,u):   # and the stolen gold runs through the streets, house by house
@@ -285,9 +280,10 @@ def S_survive(t,u):   # and the stolen gold runs through the streets, house by h
 # ================================================================ 2 the powers
 def S_mayor(t,u):   # checks his watch-chain, plants the cane, lets everybody admire the gold
     at('plaza','gold'); folk(t,(3,8,11)); a=TS[TI['mayor']]; k=ss(t,a+.35,a+.65); put(MAYOR,0,-6,0,dir=(-.08,-1),sc=1.06); idle(MAYOR,t,.8); P(MAYOR,'torso',-.07*k,.03*sin(t*2)); P(MAYOR,'head',-.12*k,.05*sin(t*1.7),.10*sin(t*1.3)); arms(MAYOR,(.25+.9*k,.35*k+.1),(.45-.25*pop(t,a+.2,.2)*(1-k),.12),.5+.4*k,.35); face(MAYOR,t,smile=1,open=.15*k); gold_aura(t,MAYOR,k); wave(t,a+.45,0,-6,.8,(1,.62,.15),15)
+    doves(t,0,-11,max(0,t-a-.42),6)
     dol(u,(-3.6,-17.6,1.5),(2.6,-17.4,2.0),(0,-6,4.6),(0,-6,4.7),30,None,(0,-6,4),3.2); lit((0,-6,4.2))
 def S_jake(t,u):   # knocks his fists together and goes up like a torch
-    at('plaza','gold'); folk(t,(0,1,14,2,11)); a=TS[TI['jake']]; k=ss(t,a+.30,a+.42); x,y=-7,-3; put(JAKE,x,y,0,dir=(1,-.55),sc=1.0); idle(JAKE,t,.7); w=ss(t,a,a+.18)*(1-ss(t,a+.22,a+.30)); q=ss(t,a+.42,a+.75); arms(JAKE,(1.25,.45*w-.28*(1-w)*(1-q)+.55*q),(1.25,.45*w-.28*(1-w)*(1-q)+.55*q),1.2+.4*q,1.2+.4*q); P(JAKE,'torso',.10*(1-q)-.08*q,0,.05*sin(t*4)); P(JAKE,'head',.05-.15*q); legs(JAKE,.12,-.12,.1,.1); face(JAKE,t,smile=1.2,angry=1,open=.5*q); red_flames(t,JAKE,k*(1+.4*math.exp(-max(0,t-a-.3)*4)),6.4); wave(t,a+.30,x,y,.9,(1,.30,.05),16); puff(t,[(a+.30,x,y,3)])
+    at('plaza','gold'); folk(t,(0,1,14,2,11)); a=TS[TI['jake']]; k=ss(t,a+.30,a+.42); x,y=-7,-3; put(JAKE,x,y,0,dir=(1,-.55),sc=1.0); idle(JAKE,t,.7); w=ss(t,a,a+.18)*(1-ss(t,a+.22,a+.30)); q=ss(t,a+.42,a+.75); arms(JAKE,(1.25,.45*w-.28*(1-w)*(1-q)+.55*q),(1.25,.45*w-.28*(1-w)*(1-q)+.55*q),1.2+.4*q,1.2+.4*q); P(JAKE,'torso',.10*(1-q)-.08*q,0,.05*sin(t*4)); P(JAKE,'head',.05-.15*q); legs(JAKE,.12,-.12,.1,.1); face(JAKE,t,smile=1.2,angry=1,open=.5*q); red_flames(t,JAKE,k*(1+.4*math.exp(-max(0,t-a-.3)*4)),6.4); sparks(t,[(a+.30,x+.9,y-1.2,4.3,15,.5)]); wave(t,a+.30,x,y,.9,(1,.30,.05),16); puff(t,[(a+.30,x,y,3)])
     dol(u,(2.6,-12.6,1.2),(.4,-14.2,1.9),(x,y,4.0),(x,y,4.2),29,None,(x,y,4),3); lit((x,y,4),s=-1)
 def S_baker(t,u):   # blue sparks between the mitts, the loaves dance
     at('plaza','gold'); folk(t,(9,5,12,13,4)); x,y=16.9,5.0; a=TS[TI['baker']]; k=ss(t,a+.25,a+.5); put(BAKER,x,y,0,dir=(-.93,-.42),sc=1.0); idle(BAKER,t,1.1); arms(BAKER,(1.25+.12*sin(t*6),.10),(1.25-.12*sin(t*6),.10),.85+.1*sin(t*5),.85-.1*sin(t*5)); P(BAKER,'head',-.04,.07*sin(t*3),.1*sin(t*2)); face(BAKER,t,smile=1.2,open=.35,blink=.4*k); blue_sparks(t,BAKER,k)
@@ -319,21 +315,24 @@ def S_stop(t,u):   # the pendulum sticks in mid swing
 def S_still(t,u):   # leaves hang in the air. he turns his head, nothing else moves
     at('plaza','blood',run=STOPT); ringof(STOPT,gaze,0,-3,11,.1,pi-.1); leaves(STOPT,0,-8,9,2); LEAF.o.hide_render=False; hero(t,0,-7,(0,-1)); P(HERO,'head',-.14,0,.75*sin(u*pi*1.3)); arms(HERO,(.5,.1),(.5,.1),.9,.9); face(HERO,wide=1,open=.35,sad=.4); dol(u,(-3.2,-15.6,3.7),(-1.9,-16.1,3.9),(0,-7,4.4),None,33,None,(0,-7,4.4),2.6); lit((0,-7,4.3),.8,**RD)
 def S_portal(t,u):   # the sky tears open
-    a=PORT; k=pop(t,a,.9); at('plaza','blood',run=STOPT); ringof(t,gaze,0,-10,12,.0,pi,(4,5)); hero(t,1.6,-17,(-.1,1)); P(HERO,'head',-.42); P(HERO,'torso',-.08); arms(HERO,(1.7,.0),(.3,.2),1.5,.4); face(HERO,wide=1); portal(t,.3+.7*min(1.08,k),ss(t,a+.3,a+.9)); strike(t,1); blocks(t,rise=(0,-4,16,13*ss(t,a+.2,a+2.2),ss(t,a+.2,a+.8))); leaves(t,0,-10,16,5); wave(t,a+.12,0,0,.7,VIO,30); CROWD.clear()
+    a=PORT; k=pop(t,a,.9); at('plaza','blood',run=STOPT); ringof(t,gaze,0,-10,12,.0,pi,(4,5)); hero(t,1.6,-17,(-.1,1)); P(HERO,'head',-.42); P(HERO,'torso',-.08); arms(HERO,(1.7,.0),(.3,.2),1.5,.4); face(HERO,wide=1); portal(t,.3+.7*min(1.08,k),ss(t,a+.3,a+.9)); strike(t,1); blocks(t,rise=(0,-4,16,13*ss(t,a+.2,a+2.2),ss(t,a+.2,a+.8))); tendrils(t,ss(t,a+.35,a+1.9),44); leaves(t,0,-10,16,5); wave(t,a+.12,0,0,.7,VIO,30); CROWD.clear()
     dol(u,(4.8,-31,1.4),(-2.4,-30,1.7),(0,4,22),(0,4,25),21,None,None,2.4,.05*sin(t*.8)); lit((1.6,-17,4),.7,**RD)
-def falling_night(t,u):   # source of the blocks: poured out of the ring, then a heap that will not lie still
-    q=np.clip(t-(LAND-.60)-.55*u[:,6]**1.5,0,9); z=61-170*q*q; a=u[:,0]*2*pi; dn=z<=.6; lt=np.maximum(0,q-.5975); R_=5*np.sqrt(u[:,1])*np.clip(q*5,.3,1)+dn*(1-np.exp(-lt*6))*(2.5+6*u[:,2]); return np.stack([np.cos(a)*R_,np.sin(a)*R_,np.where(dn,.5+1.6*u[:,3]*np.exp(-(R_/6)**2)*1.5+np.abs(np.sin(lt*11))*np.exp(-lt*6)*3*u[:,4],z)],1)
-def S_drop(t,u):   # night pours out of the hole and hits the square like a train
-    at('plaza','blood','doom',.6*u,run=STOPT); ringof(t,gaze if t<LAND else flee,0,-4,13,-.3,pi+.3,(4,5),t>=LAND,max(0,t-LAND)*6); portal(t,1,1); strike(t,1,5); beast(t,(0,0,0),k=1e-6,src=falling_night); puff(t,[(LAND,0,0,16)],3.0); rubble(t,LAND,0,0,2,13,11,2.0); wave(t,LAND,0,0,1,VIO,36); alight(0,(0,-6,5),14000*math.exp(-max(0,t-LAND)*4)*(t>LAND-.02),VIO); k=ss(t,LAND-.55,LAND-.05); dol(k,(-3,-34,2.4),(-1.5,-35,2.2),(0,2,34),(0,0,8),22); lit((0,-10,3),.8,d=14,**RD)
-def S_rise(t,u):   # the heap stands up
-    at('plaza','doom',run=STOPT); a=TS[TI['rise']]; k=min(.999,(t-a+.1)/(ROAR-.25-a)); ringof(t,scared,0,-2,15,-.1,pi+.1); portal(t,1,.6); strike(t,.8,7); q=ss(k,.3,1); beast(t,(0,0,0),k=k*1.02,src=falling_night,hip=(.10*(1-q),0,0),chest=(.35*(1-q),0,.05*sin(t*3)),head=(.5*(1-q),0,0),upL=(.2,-.12,0),upR=(.2,.12,0),loL=(-.5,0,0),loR=(-.5,0,0)); smoke(t,0,0,0,9,4,1.6); hero(t,-3.0,-21.5,(.1,1)); P(HERO,'head',-.4*q); P(HERO,'torso',-.12*q); arms(HERO,(.6,.35),(.6,.35),.8,.8); face(HERO,wide=1); CROWD.clear(); alight(0,(0,-7,9),5000*q,VIO)
-    dol(ss(u,0,1),(3.6,-28.5,1.6),(2.4,-29.5,1.3),(0,-2,7),(0,-2,13.2),24); lit((0,-4,10),1.9,d=18,**RD); 
-def S_roar(t,u):   # four eyes, one jaw, a voice like a landslide
-    at('plaza','doom',run=STOPT); k=ss(t,ROAR-.12,ROAR+.05)*(1-ss(t,ROAR+.95,ROAR+1.25)); j=.05*sin(t*47)*k; portal(t,1,.7); strike(t,1,11); beast(t,(0,0,0),heat=1+2*k,eyes=1+2.6*k,hip=(-.05*k,0,0),chest=(-.28*(1-k)+.34*k+j,0,j),head=(-.30*(1-k)+.16*k,j,.08*sin(t*31)*k),jaw=(.85*k,0,0),upL=(.5*k,-.75*k-.1,0),upR=(.5*k,.75*k+.1,0),loL=(-.9*k-.4,0,0),loR=(-.9*k-.4,0,0)); wave(t,ROAR,0,-4,.9,(.9,.3,.8),44); motes(VM,t,0,-7,14,6,9,.35,.9,k); smoke(t,0,0,0,9,4,1.6); alight(0,(0,-12,17),9000*(.3+k),VIO); hero(t,-2.4,-22,(.1,1)); P(HERO,'torso',-.25*k); P(HERO,'head',-.3); arms(HERO,(1.9,.2),(1.9,.2),1.7,1.7); legs(HERO,.3*k,-.25*k,.3,.1); shiver(HERO,t,2); dol(u,(-7.0,-26,5.2),(-5.4,-27.5,4.4),(0,-3,14.8),(0,-3,15.4),25,None,None,2.4,.06); lit((0,-5,16),2.6,d=18,**RD)
-def S_shrink(t,u):   # they run. behind them the thing folds itself into a man
-    at('plaza','doom',run=STOPT); a=TS[TI['shrink']]; stampede(t,t-a); [put(r,x*(1+.5*(t-a)),y-7*(t-a),0,dir=(x*.08,-1),sc=1) or flee(r,t) for r,x,y in((MAYOR,-5.4,-13.5),(BAKER,5.8,-12))]; portal(t,1,.6); strike(t,.7,13); k=1-ss(u,.10,.80); w=ss(u,.55,.95); king3(t,0,0,(0,-1)); dissolve(1-1.02*w); w>.6 and mask(t)
-    if k>.001: beast(t,(0,0,0),k=min(k,.97),src=lambda t,u_:np.stack([(u_[:,0]-.5)*3.0,(u_[:,1]-.5)*2,.3+5.6*u_[:,2]],1),sh=.12+.88*k,heat=0,chest=(.2,0,0))
-    vaura(t,0,0,0,w); wave(t,a+.62*(TS[TI['shrink']+1]-a),0,0,.8,VIO,20); CROWD.clear(); alight(0,(0,-4,5),3000*(1-u)+900,VIO); dol(u,(2.6,-30,2.5),(1.6,-27,2.3),(0,-4,9),(0,-2,5.0),27); lit((0,-6,5),1.1,d=13,**RD)
+CROUCH=dict(hip=(.42,0,0),legL=(-.42,.10,0),legR=(-.42,-.10,0),chest=(.52,0,0),head=(-.35,0,0),upL=(-1.0,-.22,0),upR=(-1.0,.22,0),loL=(.05,0,0),loR=(.05,0,0))
+STAND=dict(hip=(0,0,0),legL=(0,.04,0),legR=(0,-.04,0),chest=(.12,0,0),head=(-.05,0,0),upL=(.15,-.22,0),upR=(.15,.22,0),loL=(-.45,0,0),loR=(-.45,0,0))
+ROARP=dict(hip=(-.05,0,0),legL=(.0,.10,0),legR=(.0,-.10,0),chest=(-.22,0,0),head=(-.12,0,0),upL=(.45,-.80,0),upR=(.45,.80,0),loL=(-1.15,0,0),loR=(-1.15,0,0))
+mixp=lambda A,B,k:{n:tuple(lerp(x,y,k) for x,y in zip(A[n],B[n])) for n in A}
+def S_drop(t,u):   # the Night folds its wings, comes out of the hole head first and hits the square like a train
+    at('plaza','blood','doom',.6*u,run=STOPT); ringof(t,gaze if t<LAND else flee,0,-4,13,-.3,pi+.3,(4,5),t>=LAND,max(0,t-LAND)*6); portal(t,1,1); tendrils(t,1,40); strike(t,1,5); q=max(0,t-LAND); f=min(1,max(0,(t-(LAND-.62))/.62)); k=ss(t,LAND-.10,LAND+.03); sink=1.1*math.exp(-q*5)*(t>=LAND)
+    night(t,(0,1.5*(1-f)+1.0,60*(1-f**1.7)-sink),pitch=1.15*(1-k),spread=.02+.55*math.exp(-q*3)*k,eyes=.03+1.2*(q>0)*0,heat=.5+3*math.exp(-q*2)*k,tail=1+1.6*(1-k),jaw=(.1,0,0),**mixp(STAND,CROUCH,k)); smoke(t,0,0,0 if q else 60*(1-f**1.7)+6,10 if q else 3.5,5,2.2*(q>0)+1.2*(q<=0)*(f>0)); puff(t,[(LAND,0,0,16)],3.0); rubble(t,LAND,0,0,2,13,13,2.2); wave(t,LAND,0,0,1,VIO,36); wall(t,LAND,0,0,11,30); crater(t,LAND,0,-1); sparks(t,[(LAND,0,-2,1,34,.5)],(.75,.35,1),20,.10); alight(0,(0,-6,5),16000*math.exp(-q*4)*(t>LAND-.02),VIO); k=ss(t,LAND-.55,LAND-.05); dol(k,(-3,-34,2.4),(-1.5,-35,2.2),(0,2,34),(0,0,8),22); lit((0,-10,3),.8,d=14,**RD)
+def S_rise(t,u):   # smoke. four eyes open in it. then the wings
+    at('plaza','doom',run=STOPT); a=TS[TI['rise']]; ringof(t,scared,0,-2,15,-.1,pi+.1); portal(t,1,.6); tendrils(t,1,34); strike(t,.8,7); q=ss(u,.22,.78); w=pop(t,a+.45*(ROAR-a),.55); night(t,(0,1,0),spread=.10+.90*min(1.06,w),flap=.10*sin(t*2.4)*w+.35*(1-min(1,w)),eyes=ss(u,.04,.12)*(1.35-.35*q),heat=.5+.7*q,jaw=(.12*q,0,0),**mixp(CROUCH,STAND,q)); smoke(t,0,0,0,11,4+3*(1-q),2.4-.9*q); crater(t,LAND,0,-1); hero(t,-3.0,-21.5,(.1,1)); P(HERO,'head',-.4*q); P(HERO,'torso',-.12*q); arms(HERO,(.6,.35),(.6,.35),.8,.8); face(HERO,wide=1); CROWD.clear(); alight(0,(0,-7,9),5000*q,VIO); leaves(t,0,-12,14,9*min(1,w))
+    dol(ss(u,0,1),(3.6,-30.5,1.6),(2.4,-32.0,1.3),(0,-2,8),(0,-2,13.0),23); lit((0,-4,10),1.9,d=18,**RD)
+def S_roar(t,u):   # a voice like a landslide
+    at('plaza','doom',run=STOPT); k=ss(t,ROAR-.12,ROAR+.05)*(1-ss(t,ROAR+.95,ROAR+1.25)); j=.05*sin(t*47)*k; portal(t,1,.7); tendrils(t,1,34); strike(t,1,11); p=mixp(mixp(STAND,CROUCH,.35*(1-k)),ROARP,k); p['head']=(p['head'][0],j,.08*sin(t*31)*k); fn=night(t,(0,1,0),spread=.75+.27*k,flap=-.12*k+.03*sin(t*37)*k,heat=1+1.8*k,eyes=1+.4*k,jaw=(.95*k,0,.05*sin(t*43)*k),**p); m_=fn('jaw',(0,-6.5,18)); wave(t,ROAR,0,-4,.9,(.9,.3,.8),44); wall(t,ROAR,0,-1,6,34,VIO,.7); crater(t,LAND,0,-1,1+k); motes(VM,t*3,float(m_[0]),float(m_[1])-2,float(m_[2])-3,4,7,.30,.9,k); smoke(t,0,0,0,10,4,1.7); leaves(t*2,0,-14,14,16*k); alight(0,tuple(m_+np.array([0,-5,-1])),7000*(.2+k),VIO); hero(t,-2.4,-22,(.1,1)); P(HERO,'torso',-.25*k); P(HERO,'head',-.3); arms(HERO,(1.9,.2),(1.9,.2),1.7,1.7); legs(HERO,.3*k,-.25*k,.3,.1); shiver(HERO,t,2); dol(u,(-7.0,-26.5,4.6),(-5.0,-28.5,4.0),(0,-3,14.2),(0,-3,15.2),24,None,None,2.4,.06); lit((0,-5,16),2.6,d=18,**RD)
+def S_shrink(t,u):   # they run. behind them it folds its wings round itself, and a man steps out of the feathers
+    at('plaza','doom',run=STOPT); a=TS[TI['shrink']]; stampede(t,t-a); [put(r,x*(1+.5*(t-a)),y-7*(t-a),0,dir=(x*.08,-1),sc=1) or flee(r,t) for r,x,y in((MAYOR,-5.4,-13.5),(BAKER,5.8,-12))]; portal(t,1,.6); strike(t,.7,13); k=ss(u,.02,.62); w=ss(u,.50,.80); king3(t,0,0,(0,-1)); P(KING,'torso',.30*(1-w)); P(KING,'head',.35*(1-w)); dissolve(.9*(1-w)); w>.35 and mask(t,eye=w)
+    if k<.995: night(t,(0,1*(1-k),0),sc=lerp(1,.25,k),spread=.75*(1-ss(u,0,.35)),loose=k*.95,heat=1+2*k,eyes=1-k,**mixp(STAND,CROUCH,k*.6))
+    smoke(t,0,0,0,lerp(10,2.6,k),lerp(9,5,k),2.6*sin(pi*min(1,k*.9+.1))+.7); vaura(t,0,0,0,w) if w>.6 else None; crater(t,LAND,0,-1); wave(t,a+.62*(TS[TI['shrink']+1]-a),0,0,.8,VIO,20); CROWD.clear(); alight(0,(0,-4,5),3000*(1-u)+900,VIO); dol(u,(2.6,-30,2.5),(1.6,-27,2.3),(0,-4,9),(0,-2,5.0),27); lit((0,-6,5),1.1,d=13,**RD)
 # ================================================================ 4 he chooses
 KW=1.9   # walking speed of the king
 def ky(t): return -3.5-KW*(t-TS[TI['ignored']])
@@ -371,23 +370,24 @@ def S_weak(t,u):   # held up like a toy in front of him
 # ================================================================ 5 the clash
 def S_punch(t,u):   # he is dropped; the King winds up and comes
     at('plaza','doom',run=STOPT); a=TS[TI['punch']]; q=t-a; n=HIT-.10-a; k=min(1,q/n); w=ss(k,0,.45); g=ss(k,.52,1.0); x=lerp(9.2,3.3,g); hero(t,*HP,(1,-.15)); z=max(0,1.6-9*(q-.0)**2*1.2); HERO.location.z=z; b=ss(k,.25,.6); legs(HERO,.45*b,-.4*b,.35*b,.1); arms(HERO,(1.5*b,-.2),(1.5*b,-.2),1.5*b+.2,1.5*b+.2); P(HERO,'torso',.14*b); lift(HERO,-.18*b); face(HERO,t,wide=.8,angry=b,open=.4)
-    put(KING,x,-13,0,dir=(-1,-.05),sc=1.22); run(KING,g*7+1); P(KING,'torso',.10+.32*g,0,-.55*w*(1-g)+.25*g); arms(KING,(.4,.5),(-.95*w+1.0*g,.18),.6,1.7*w*(1-g)+.5*g); P(KING,'head',-.1); mask(t,eye=1.8); vaura(t,x,-13); h=np.array(hand(KING,'R')); f=CUBES.u; s_=1-ss(k,.0,.5); a_=f[:,0]*2*pi; e_=np.arccos(2*f[:,1]-1); r_=(1.25+.3*f[:,2])*(1+5*s_); CUBES.set(h+np.stack([np.cos(a_)*np.sin(e_)*r_,np.sin(a_)*np.sin(e_)*r_,np.cos(e_)*r_],1),(.16+.24*f[:,3]),rots(t*3*f[:,4],a_,e_)); puff(t,[(a+.55*n,9,-13,3),(a+.18,HP[0],-13,1.6)],1); ringof(t,scared,0,-13,15,.2,pi-.2); CROWD.clear(); strike(t,1,31)
+    put(KING,x,-13,0,dir=(-1,-.05),sc=1.22); run(KING,g*7+1); P(KING,'torso',.10+.32*g,0,-.55*w*(1-g)+.25*g); arms(KING,(.4,.5),(-.95*w+1.0*g,.18),.6,1.7*w*(1-g)+.5*g); P(KING,'head',-.1); mask(t,eye=1.8); vaura(t,x,-13); h=np.array(hand(KING,'R')); yw=lerp(-2.3,-pi/2,g); claw(t,h+np.array([.5*(1-g),0,.1]),RM('Y',yw)@RM('Z',.4),.25+.72*ss(k,.2,.5),.56,ss(k,.02,.42)); blocks(t,drift=(x,-13,0,3.2,1)); smoke(t,x,-13,0,2.6,3,1.2); puff(t,[(a+.55*n,9,-13,3),(a+.18,HP[0],-13,1.6)],1); ringof(t,scared,0,-13,15,.2,pi-.2); CROWD.clear(); strike(t,1,31)
     dol(ss(k,.45,1),(6.0,-27,2.6),(-1.0,-25.6,2.2),(7.6,-13,4.8),(0,-13,4.3),27,29,None,2.4,-.06*g); lit((lerp(3,0,g),-13,4.6),1.1,d=10,**RD)
-def bigfist(t,h,k=1,burst=0): f=CUBES.u; a_=f[:,0]*2*pi; e_=np.arccos(2*f[:,1]-1); r_=(1.25+.3*f[:,2])*k+burst*(4+9*f[:,5]); CUBES.set(np.array(h)+np.stack([np.cos(a_)*np.sin(e_)*r_,np.sin(a_)*np.sin(e_)*r_,np.cos(e_)*r_-4*burst**2],1),(.16+.24*f[:,3]),rots(t*3*f[:,4],a_+burst*3,e_))
+def bigfist(t,p,k,burst=0):   # the monster's fist on a man's arm. burst: it flies to splinters against the block
+    p=np.array(p); g=1-ss(burst,.25,.75); g>.02 and claw(t,p+np.array([.35,0,0]),RM('Y',-pi/2)@RM('Z',.4),.97,.56*max(.05,g),1); w=CUBES.u; q=max(0,burst); a=w[:,0]*2*pi; e=np.arccos(2*w[:,1]-1); r_=.9+(1+3.4*w[:,2])*(1-np.exp(-q*3))*3; CUBES.set(np.stack([p[0]+np.cos(a)*np.sin(e)*r_*.8+.5,p[1]+np.sin(a)*np.sin(e)*r_,np.maximum(.1,p[2]+np.cos(e)*r_-3*q*q)],1),(.05+.17*w[:,3]**2)*(q>0)*np.clip(1.5-q*.8,0,1),rots(t*5*w[:,4],t*4*w[:,5],a))
 def S_block(t,u):   # forearms crossed. the ground under him gives, he does not
     a=TS[TI['block']]; q=t-a; h_=t-HIT; at('plaza','doom',run=STOPT); m=max(0,h_); s_=2.5*(1-math.exp(-m*2.6)); x=HP[0]-s_; i=ss(t,HIT-.10,HIT)
     put(HERO,x,-13,0,dir=(1,-.10),sc=1); idle(HERO,t,.1); legs(HERO,.62,-.66,.5,.12); lift(HERO,-.36-.10*math.exp(-m*6)*(h_>0)); P(HERO,'torso',.22-.30*math.exp(-m*5)*(h_>0)); P(HERO,'head',.12); arms(HERO,(1.62,-.32),(1.62,-.32),1.45,1.45); face(HERO,angry=1.2,open=.7,blink=.25,sad=.2); shiver(HERO,t,2.2*math.exp(-m*1.2)); awaken(.8*math.exp(-m*1.5)*(h_>0))
-    kx=lerp(3.3,1.15,i)-s_*.55; put(KING,kx,-13,0,dir=(-1,-.05),sc=1.22); legs(KING,.7,-.6,.4,.15); lift(KING,-.25); P(KING,'torso',.42,0,.55*i); arms(KING,(-.4,.35),(1.0+.62*i,-.12),.8,.5-.45*i); P(KING,'head',-.18); face(KING); mask(t,eye=2,gap=.02*ss(h_,.25,.6)); vaura(t,kx,-13); c=(x+1.5,-13.0,3.7); bigfist(t,hand(KING,'R'),1,max(0,h_-.04)*1.6); wave(t,HIT,x+1.2,-13,1,(.85,.75,1),26); cracks(ss(h_,0,.1),math.exp(-m*1.2)); CRD.o.location=CRK.o.location=(x,-13,.07); rubble(t,HIT,x+1,-13,1,7,8,1.2); puff(t,[(HIT,x,-13,7)],.9); bubble(*c,.4+5.2*(1-math.exp(-m*7)),math.exp(-m*4)*(h_>0),(.75,.7,1),math.exp(-m*9)*(h_>0)); alight(0,(c[0],-16,4),9000*math.exp(-m*5)*(h_>0),SIL); ringof(t,shield,0,-13,15,.2,pi-.2); CROWD.clear()
+    kx=lerp(3.3,1.15,i)-s_*.55; put(KING,kx,-13,0,dir=(-1,-.05),sc=1.22); legs(KING,.7,-.6,.4,.15); lift(KING,-.25); P(KING,'torso',.42,0,.55*i); arms(KING,(-.4,.35),(1.0+.62*i,-.12),.8,.5-.45*i); P(KING,'head',-.18); face(KING); mask(t,eye=2,gap=.02*ss(h_,.25,.6)); vaura(t,kx,-13); c=(x+1.5,-13.0,3.7); bigfist(t,hand(KING,'R'),1,max(0,h_-.04)*1.6); wave(t,HIT,x+1.2,-13,1,(.85,.75,1),26); cracks(ss(h_,0,.1),math.exp(-m*1.2)); CRD.o.location=CRK.o.location=(x,-13,.07); rubble(t,HIT,x+1,-13,1,7,8,1.2); puff(t,[(HIT,x,-13,7)],.9); sparks(t,[(HIT,x+1.5,-13.6,3.9,30,.35),(HIT+.04,x+1.5,-13.6,3.9,18,.5)],(.85,.70,1),14,.085); wall(t,HIT,x+1.2,-13,4.5,26,VIO,.8); bubble(*c,.4+5.2*(1-math.exp(-m*7)),math.exp(-m*4)*(h_>0),(.75,.7,1),math.exp(-m*9)*(h_>0)); alight(0,(c[0],-16,4),9000*math.exp(-m*5)*(h_>0),SIL); ringof(t,shield,0,-13,15,.2,pi-.2); CROWD.clear()
     e=1-math.exp(-m*3); dol(e,(-1.8,-24.6,2.1),(-3.4,-25.4,1.6),(-.4,-13,4.1),(-2.0,-13,4.0),29,None,None,2.4,-.05); lit((x+1,-13,4.4),1.1,d=10,**RD)
 def S_back(t,u):   # his own strength comes back at him and finds the mask
     at('plaza','doom',run=STOPT); a=TS[TI['back']]; q=t-a; j=math.exp(-abs(q-.22)*12); king3(t,2.8+.9*ss(q,.2,.7),-13,(-1,-.35)); P(KING,'torso',-.28*ss(q,.18,.3)); P(KING,'head',-.30*ss(q,.18,.26)+.1*j,0,-.25*ss(q,.18,.3)); arms(KING,(.7,.5),(.9,.5),.8,.8); mask(t,eye=1.5-1.2*ss(q,.2,.3),gap=.03*ss(q,.2,.3)); x=lerp(-4,1.9,ss(q,0,.2)); RING.set([[(x-.5*i,-13+cos(b)*(1.2+q*5+.4*i),5+sin(b)*(1.2+q*5+.4*i)) for b in np.linspace(0,2*pi,49)] for i in range(3)],np.full((3,49),.045*max(0,1-q*1.4))); tint(M_['ring'],SIL,3); vaura(t,3,-13); others(t,shield,-5); ringof(t,scared,0,-13,15,.2,pi-.2); CROWD.clear(); alight(0,(0,-15,6),3000*j,SIL)
     dol(u,(-3.4,-20.6,5.0),(-2.6,-21.4,5.2),(3.0,-13,5.6),(3.4,-13,5.6),35,None,(3,-13,5.6),2.8); lit((3,-13,5.6),.9,**RD)
 def S_cracked(t,u):   # a line of light across the bone
-    at('plaza','doom',run=STOPT); king3(t,3.6,-13,(-.35,-1)); g=.022+.05*ss(t,CRACK-.02,CRACK+.05)+.03*ss(t,CRACK+.55,CRACK+.6); l=.25*ss(t,TS[TI['cracked']],CRACK)+.75*ss(t,CRACK,CRACK+.12); j=math.exp(-max(0,t-CRACK)*9)*(t>=CRACK); P(KING,'head',.05+.10*j,.08*j+.03*sin(t*21)*l,-.05); arms(KING,(1.0,.1),(1.0,.1),1.2,1.2); mask(t,gap=g,light=l*(.85+.15*sin(t*19)),eye=.7+.4*sin(t*23)); motes(WM,t,3.6,-14.6,4.2,1.6,3,.08,.6,l); vaura(t,3.6,-13); alight(0,(3.6,-16.5,5.6),240*l,SIL); dol(u,(4.9,-20.0,5.3),(3.9,-19.7,5.5),(3.6,-13,5.7),None,44,None,(3.6,-14.3,5.7),2.0,.04); lit((3.6,-13,5.6),.7,**RD)
+    at('plaza','doom',run=STOPT); king3(t,3.6,-13,(-.35,-1)); g=.022+.05*ss(t,CRACK-.02,CRACK+.05)+.03*ss(t,CRACK+.55,CRACK+.6); l=.25*ss(t,TS[TI['cracked']],CRACK)+.75*ss(t,CRACK,CRACK+.12); j=math.exp(-max(0,t-CRACK)*9)*(t>=CRACK); P(KING,'head',.05+.10*j,.08*j+.03*sin(t*21)*l,-.05); arms(KING,(1.0,.1),(1.0,.1),1.2,1.2); mask(t,gap=g,light=l*(.85+.15*sin(t*19)),eye=.7+.4*sin(t*23)); sparks(t,[(CRACK,3.4,-14.6,6.0,9,.3)],SIL,8,.03); motes(WM,t,3.6,-14.6,4.2,1.6,3,.08,.6,l); vaura(t,3.6,-13); alight(0,(3.6,-16.5,5.6),240*l,SIL); dol(u,(4.9,-20.0,5.3),(3.9,-19.7,5.5),(3.6,-13,5.7),None,44,None,(3.6,-14.3,5.7),2.0,.04); lit((3.6,-13,5.6),.7,**RD)
 def S_light(t,u):   # it pours out between his fingers
     at('plaza','doom','white3',.25*u,run=STOPT); king3(t,3.6,-13,(-.2,-1)); k=ss(u,0,.5); s_=sin(t*9); P(KING,'torso',.18+.05*s_,.06*s_); P(KING,'head',.22,.10*sin(t*13)); arms(KING,(1.9,-.28),(1.9,-.28),1.55,1.55); legs(KING,.25,-.3,.35,.2); lift(KING,-.12); mask(t,gap=.10+.02*sin(t*31),light=1.1,eye=0); p=(3.6,-14.2,5.8); rays(t,*p,17,1.0*k+.2,1.0); tint(M_['ray'],SIL); motes(WM,t,3.6,-13,0,5,10,.16,.6,k); hero(t,-3.6,-14.5,(1,.1)); shiver(HERO,t); arms(HERO,(1.9,-.1),(.4,.3),1.5,.4); P(HERO,'torso',-.1); face(HERO,t,wide=.6,open=.4); ringof(t,shield,0,-13,14,.2,pi-.2); others(t,shield,-6); CROWD.clear(); vaura(t,3.6,-13,0,1-k); blocks(t,rise=(3,-13,9,9,ss(u,0,1))); alight(0,(3.2,-17,6.5),4200*k*(.85+.15*sin(t*27)),SIL); dol(u,(-2.0,-27.0,2.2),(-.4,-27.6,2.4),(1.2,-13,5.4),None,27); lit((2,-13,5),.8,**RD)
 def S_fell(t,u):   # slow motion: fourteen plates let go of a face
-    at('plaza','doom','white3',.35,run=STOPT); k=ss(t,SHATTER,SHATTER+1.4); king3(t,3.6,-13,(-.55,-1)); P(KING,'torso',.10); P(KING,'head',.42*(1-k*.75),0,0); arms(KING,(.3+.9*(1-k),.35),(.3+.9*(1-k),.35),.6+.6*(1-k),.6+.6*(1-k)); face(KING,blink=1-ss(u,.80,.95),sad=.6); g=ss(t,SHATTER-.25,SHATTER); mask(t,gap=.10+.10*g,light=1.1+.6*g if t<SHATTER else 0,eye=0,fall=SHATTER,slow=.40); f=math.exp(-max(0,t-SHATTER)*1.6)*(t>=SHATTER); bubble(3.6,-13,5.7,1+7*(1-f),.8*f,SIL,.9*f**2); motes(WM,t*.4,3.6,-13,2,4,8,.14,.5,.6+.4*f); alight(0,(2.4,-17,6.5),1500+5200*f,SIL); ringof(t*.4,shield,0,-13,14,.2,pi-.2); CROWD.clear()
+    at('plaza','doom','white3',.35,run=STOPT); k=ss(t,SHATTER,SHATTER+1.4); king3(t,3.6,-13,(-.55,-1)); P(KING,'torso',.10); P(KING,'head',.42*(1-k*.75),0,0); arms(KING,(.3+.9*(1-k),.35),(.3+.9*(1-k),.35),.6+.6*(1-k),.6+.6*(1-k)); face(KING,blink=1-ss(u,.80,.95),sad=.6); g=ss(t,SHATTER-.25,SHATTER); mask(t,gap=.10+.10*g,light=1.1+.6*g if t<SHATTER else 0,eye=0,fall=SHATTER,slow=.40); f=math.exp(-max(0,t-SHATTER)*1.6)*(t>=SHATTER); bubble(3.6,-13,5.7,1+7*(1-f),.8*f,SIL,.9*f**2); sparks(SHATTER+(t-SHATTER)*.45,[(SHATTER,3.4,-14.2,5.8,18,.25)],SIL,7,.05); motes(WM,t*.4,3.6,-13,2,4,8,.14,.5,.6+.4*f); alight(0,(2.4,-17,6.5),1500+5200*f,SIL); ringof(t*.4,shield,0,-13,14,.2,pi-.2); CROWD.clear()
     dol(u,(-1.2,-20.6,4.6),(.6,-21.4,5.0),(3.5,-13.2,5.6),(3.5,-13.2,5.5),36,None,(3.5,-13.6,5.6),2.6,.03); lit((3.6,-13,5.6),.8,**CL)
 # ================================================================ 6 the same face
 def S_face(t,u):
@@ -415,8 +415,8 @@ METEOR=[(-16,8,.0),(9,20,.16),(18,-4,.3),(-6,26,.45),(-20,-10,.55),(4,4,.7)]
 def S_save(t,u):   # black stars fall; he holds a roof of light over them all
     at('plaza','doom','white3',.35,run=t); a=TS[TI['save']]; folk(t,(16,17,18,19)); [scared(r,t) for i,r in enumerate(NP) if i<16]; fut(t,0,-6,9.5,1,angry=.9,open=.5); fly(HERO,0,-6,9.5+.1*sin(t*30),t); arms(HERO,(2.75,.35),(2.75,.35),.1,.1); P(HERO,'head',-.3); shiver(HERO,t,1.5); k=ss(u,.0,.30); bubble(0,4,0,34*k,.75+.2*sin(t*40),SIL); u_=CUBES.u; n=np.arange(150)%6; M_e=np.array(METEOR)[n]; q=np.clip((t-a)*1.35-M_e[:,2]*1.1,0,1.2); d=np.stack([M_e[:,0],M_e[:,1]+4*0,np.sqrt(np.maximum(1,34**2-M_e[:,0]**2-(M_e[:,1]-4)**2))],1); src=d*1.0+np.array([26,20,62.]); f=np.minimum(q/.55,1)[:,None]; p=src*(1-f)+d*f+(u_[:,:3]-.5)*4.0+np.where(q[:,None]>.55,(u_[:,3:6]-.5)*46*(q[:,None]-.55),0); CUBES.set(p,(.8+1.1*u_[:,6])*(q>0)*np.clip(1.6-q*1.2,0,1),rots(t*3*u_[:,1],t*2*u_[:,2],u_[:,3]*6)); wave(t,a+.62,0,-6,.8,SIL,30); strike(t,1,37); alight(0,(0,-10,14),16000,SIL); dol(u,(-9,-37,4),(-4,-38,3.4),(0,0,14),(0,0,16),24); 
 def S_destroy(t,u):   # the light keeps growing. it does not know how to stop
-    k=ss(t,BOOM-.05,BOOM+.5); at('plaza','white3','end',k,run=t,ruin=ss(t,BOOM,BOOM+1.2)); q=max(0,t-BOOM); c=1-ss(t,TS[TI['destroy']],BOOM); z=9.5; ringof(t,flee,0,-4,9,0,2*pi*.95,(),True,max(0,t-TS[TI['destroy']])*7); fut(t,0,-6,z,1,wide=1.2,sad=1,open=1); fly(HERO,0,-6,z,t); shiver(HERO,t,3); arms(HERO,(.3,1.4),(.3,1.4),.2,.2); P(HERO,'torso',-.3); P(HERO,'head',-.3); R_=(3+3*sin(t*46)*.06+4*(1-c)) if q<=0 else 7+75*(1-math.exp(-q*1.5)); bubble(0,-4,z+2,R_,1 if q<=0 else math.exp(-q*.9),SIL if q<=0 else (1,.62,.35),.8 if q<=0 else math.exp(-q*2.5)); wave(t,BOOM,0,-4,1.2,(1,.7,.4),62); rubble(t,BOOM,0,-4,4,34,24,3.6); puff(t,[(BOOM+.05,0,-4,26),(BOOM+.3,-24,8,16),(BOOM+.36,24,10,16)],1.2); ash(t,0,-10,26,26,2.2*k); beam(0,-4,3.0,1.2*(q<=0)*(1-c)+math.exp(-q*1.5)*(q>0),SIL); CROWD.clear(); alight(0,(0,-10,14),20000+90000*math.exp(-q*3)*(q>0),(1,.85,.7)); dol(u,(7,-42,6),(4,-46,7.5),(0,4,14),None,24)
-def ruins(t,u): at('plaza','end',run=STOPT,ruin=1); ash(t,0,-8,18,16,1.7); smoke(t,0,6,0,16,7,1.5); fog(t,0,12,22,.8); f=ROCK.u; ROCK.set(np.stack([(f[:,0]-.5)*44,-20+34*f[:,1],.2+.3*f[:,2]],1),.35+1.0*f[:,3]**2,f[:,4]*6)
+    k=ss(t,BOOM-.05,BOOM+.5); at('plaza','white3','end',k,run=t,ruin=ss(t,BOOM,BOOM+1.2)); q=max(0,t-BOOM); c=1-ss(t,TS[TI['destroy']],BOOM); z=9.5; ringof(t,flee,0,-4,9,0,2*pi*.95,(),True,max(0,t-TS[TI['destroy']])*7); fut(t,0,-6,z,1,wide=1.2,sad=1,open=1); fly(HERO,0,-6,z,t); shiver(HERO,t,3); arms(HERO,(.3,1.4),(.3,1.4),.2,.2); P(HERO,'torso',-.3); P(HERO,'head',-.3); R_=(3+3*sin(t*46)*.06+4*(1-c)) if q<=0 else 7+75*(1-math.exp(-q*1.5)); bubble(0,-4,z+2,R_,1 if q<=0 else math.exp(-q*.9),SIL if q<=0 else (1,.62,.35),.8 if q<=0 else math.exp(-q*2.5)); wave(t,BOOM,0,-4,1.2,(1,.7,.4),62); wall(t,BOOM,0,-4,18,44,(1,.32,.06),1.2); sparks(t,[(BOOM,0,-4,6,70,.5)],(1,.6,.2),14,.16); rubble(t,BOOM,0,-4,4,34,24,3.6); puff(t,[(BOOM+.05,0,-4,26),(BOOM+.3,-24,8,16),(BOOM+.36,24,10,16)],1.2); ash(t,0,-10,26,26,2.2*k); beam(0,-4,3.0,1.2*(q<=0)*(1-c)+math.exp(-q*1.5)*(q>0),SIL); CROWD.clear(); alight(0,(0,-10,14),20000+90000*math.exp(-q*3)*(q>0),(1,.85,.7)); dol(u,(7,-42,6),(4,-46,7.5),(0,4,14),None,24)
+def ruins(t,u): at('plaza','end',run=STOPT,ruin=1); ash(t,0,-8,18,16,1.7); smoke(t,0,6,0,16,7,1.5); fog(t,0,12,22,.8); f=ROCK.u; ROCK.set(np.stack([(f[:,0]-.5)*44,-20+34*f[:,1],.2+.3*f[:,2]],1),(.30+.9*f[:,3]**2)[:,None]*np.array([.62,1.1,.8]),rots(f[:,4]*6,f[:,5]*6,f[:,6]*6))
 def S_dies(t,u):   # nobody left on the square but him
     ruins(t,u); [ (put(r,x,y,.05,yaw=w,sc=1),idle(r,0,0),setattr(r.rotation_euler,'x',-1.52),setattr(r.location,'z',.55),arms(r,(0,.7),(0,.5),.2,.3),face(r,blink=1)) for r,x,y,w in((NP[3],-5.6,-3,.6),(NP[8],5.2,-1.2,-.8),(NP[4],7.0,-9.6,2.2))]; put(HERO,0,-5,0,dir=(0,1),sc=1); idle(HERO,t,.3); kneel(HERO,t); face(HERO,scar=1); motes(WM,t,0,-5,0,2,5,.07,.3,.6); dol(u,(-6.0,-20,6.4),(-3.6,-21,5.4),(0,-3,4.2),(0,-3,4.8),25); lit((0,-5,2.5),.9,rc=(1,.40,.12))
 def kneel(r,t,h=1): P(r,'torso',.34*h); P(r,'head',.40*h); arms(r,(.75*h,.10),(.75*h,.10),.25,.25); legs(r,1.35*h,-.05*h,2.0*h,1.45*h); lift(r,-1.55*h)
@@ -448,7 +448,7 @@ def S_give(t,u):   # arms open, the ground lets go of its stones
     at('plaza','doom','white3',.45*u,run=STOPT); k=ss(u,0,.8); o=talk(t,'give'); ringof(t,shield,0,-13,14.5,.2,pi-.2); others(t,shield,-4); put(HERO,-1.8,-14,1.6*k,dir=(.05,-1),sc=1); idle(HERO,t,.5); P(HERO,'torso',-.14*k); P(HERO,'head',-.14*k-.05*o); arms(HERO,(.7,.95*k),(.7,.95*k),.45,.45); legs(HERO,.18*k,-.10*k,.4*k,.25*k); face(HERO,t,angry=.8,open=1.0*o,smile=.3); awaken(k,.6*k); white_aura(t,-1.8,-14,1.6*k,k); rays(t,-1.8,-12.8,5.6,14,k,1.1); tint(M_['ray'],SIL); king3(t,3.4,-10.5,(-.6,-1)); P(KING,'torso',-.10*k); arms(KING,(.9*k,.2),(.4,.2),1.3*k,.4); face(KING,wide=1.1*k,open=.5*k,sad=.8,tear=1); blocks(t,rise=(-1,-13,10,10,k)); wave(t,TS[TI['give']]+.5,-1.8,-14,.5,SIL,18); CROWD.clear(); dol(u,(2.6,-26.0,1.5),(-1.6,-26.6,1.7),(-.6,-13.5,5.2),(-.8,-13.5,5.8),27); lit((-1.4,-14,5),1.0,d=10,**CL)
 # ================================================================ 9 white
 def S_explode(t,u):   # held breath, then the whole valley turns white
-    q=max(0,t-WHITE); k=ss(t,WHITE,WHITE+.35); at('plaza','doom','white3',k,run=STOPT); folk(20,(16,17,18,19,2,11)); [shield(r,t) for i,r in enumerate(NP) if i not in(16,17,18,19,2,11)]; put(HERO,0,-6,2.4+3*k,dir=(0,-1),sc=1); awaken(1,1); fly(HERO,0,-6,2.4+3*k,t); arms(HERO,(.4,1.35),(.4,1.35),.1,.1); P(HERO,'torso',-.25); P(HERO,'head',-.35); face(HERO,open=1,blink=1); white_aura(t,0,-6,2.4+3*k,1); z=6+3*k; R_=2.6 if q<=0 else 3+70*(1-math.exp(-q*1.35)); bubble(0,-6,z,R_,1.0*math.exp(-q*.75),SIL,.9*math.exp(-q*3)); wave(t,WHITE,0,-6,1.2,SIL,64); rays(t,0,-4,z,60*k+6,1.6*math.exp(-q*.9),3.0*k+.8); tint(M_['ray'],SIL); beam(0,-5,3.4*k,1.3*k,SIL); w=CUBES.u; a_=w[:,0]*2*pi; r_=3+30*(1-np.exp(-q*(1+w[:,1]))); CUBES.set(np.stack([np.cos(a_)*r_,-6+np.sin(a_)*r_,1+14*w[:,2]*(1-math.exp(-q*2))],1),(.12+.4*w[:,3])*np.clip(1.4-q,0,1),rots(t*4*w[:,4],t*3*w[:,5],a_)); puff(t,[(WHITE,0,-6,24)],2.2); portal(t,1-.9*ss(q,.3,1.6),0); alight(0,(0,-12,12),50000*k*math.exp(-q*.6),SIL); CROWD.clear(); dol(1-math.exp(-q*1.6),(4,-25,3),(6.5,-38,5),(0,-6,7.5),(0,0,13),25)
+    q=max(0,t-WHITE); k=ss(t,WHITE,WHITE+.35); at('plaza','doom','white3',k,run=STOPT); folk(20,(16,17,18,19,2,11)); [shield(r,t) for i,r in enumerate(NP) if i not in(16,17,18,19,2,11)]; put(HERO,0,-6,2.4+3*k,dir=(0,-1),sc=1); awaken(1,1); fly(HERO,0,-6,2.4+3*k,t); arms(HERO,(.4,1.35),(.4,1.35),.1,.1); P(HERO,'torso',-.25); P(HERO,'head',-.35); face(HERO,open=1,blink=1); white_aura(t,0,-6,2.4+3*k,1); z=6+3*k; R_=2.6 if q<=0 else 3+70*(1-math.exp(-q*1.35)); bubble(0,-6,z,R_,1.0*math.exp(-q*.75),SIL,.9*math.exp(-q*3)); wave(t,WHITE,0,-6,1.2,SIL,64); wall(t,WHITE,0,-6,15,46,SIL,1.2); sparks(t,[(WHITE,0,-6,z,60,.4)],SIL,10,.14); rays(t,0,-4,z,60*k+6,1.6*math.exp(-q*.9),3.0*k+.8); tint(M_['ray'],SIL); beam(0,-5,3.4*k,1.3*k,SIL); w=CUBES.u; a_=w[:,0]*2*pi; r_=3+30*(1-np.exp(-q*(1+w[:,1]))); CUBES.set(np.stack([np.cos(a_)*r_,-6+np.sin(a_)*r_,1+14*w[:,2]*(1-math.exp(-q*2))],1),(.12+.4*w[:,3])*np.clip(1.4-q,0,1),rots(t*4*w[:,4],t*3*w[:,5],a_)); puff(t,[(WHITE,0,-6,24)],2.2); portal(t,1-.9*ss(q,.3,1.6),0); alight(0,(0,-12,12),50000*k*math.exp(-q*.6),SIL); CROWD.clear(); dol(1-math.exp(-q*1.6),(4,-25,3),(6.5,-38,5),(0,-6,7.5),(0,0,13),25)
 def comets(t,src,dst,t0,d,n=8,w=.22,wob=1.8):   # braided white light from one place to another
     for c,k in enumerate('rgb'):
         ps=[];ws=[];hd=[];hs=[]; tint(STR[k].o.data.materials[0],SIL,3.4); tint(ORB[k].o.data.materials[0],(1,1,1),4)

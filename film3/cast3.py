@@ -6,6 +6,24 @@ brass=lambda:mat('brass',(.86,.46,.16),.28,metal=.9); glowc=lambda:mat('crystal'
 def gear(M,c,r,m,b,axis='Y',n=8,t=.08):
     M.cyl(c,r,t,m,b,axis=axis,n=20); M.cyl(c,r*.42,t*1.7,dark(),b,axis=axis,n=12)
     for i in range(n): a=2*pi*i/n; q=V((sin(a)*r,0,cos(a)*r)) if axis=='Y' else V((0,sin(a)*r,cos(a)*r)) if axis=='X' else V((sin(a)*r,cos(a)*r,0)); M.box(V(c)+q,(r*.34,t*.8,r*.34) if axis=='Y' else (t*.8,r*.34,r*.34) if axis=='X' else (r*.34,r*.34,t*.8),m,b,.01,rot=RY(a) if axis=='Y' else RX(-a) if axis=='X' else RZ(-a))
+# ---- armour is smith's work: hammered, curved, layered. only the body under it is a block
+def add(M,q,m,w): return M.add([tuple(p) for p in q[0]],q[1],m,w,True)
+def _sq(a,b,e=2.8): k=(abs(cos(a))**e+abs(sin(a))**e)**(-1/e); return cos(a)*k,sin(a)*k*1.0
+def plate(M,c,R,az,el,m,w,trim=None,n=22,k=8):   # lame: a patch of a rounded shell, az 0 faces the viewer
+    P=[]; f=lambda a,e,q=1:(lambda x,y:(c[0]+x*R[0]*q*cos(e)**.75,c[1]+y*R[1]*q*cos(e)**.75,c[2]+R[2]*q*sin(e)))(*(lambda u:(-u[1],-u[0]))(_sq(a,0)))
+    vs=[f(lerp(az[0],az[1],i/n),lerp(el[0],el[1],j/k)) for j in range(k+1) for i in range(n+1)]; F=[[j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i] for j in range(k) for i in range(n)]; M.add(vs,F,m,w,True)
+    vs=[f(lerp(az[0],az[1],i/n),lerp(el[0],el[1],j/k),.93) for j in(0,1) for i in range(n+1)]; M.add(vs,[[i,n+1+i,n+2+i,i+1] for i in range(n)],m,w,True)
+    if trim: M.tube([f(lerp(az[0],az[1],i/n),el[0],1.005) for i in range(n+1)],.030,trim,w,n=6)
+lerp=lambda a,b,t:a+(b-a)*t
+def sleeve(M,c,R,z,m,w,flare=0,trim=None,n=28):   # rounded tube over a square limb, z: (top, bottom), flares upwards
+    zs=[z[0],lerp(*z,.18),lerp(*z,.55),lerp(*z,.88),z[1]]; q=[1+flare,1+flare*.55,1.0,1.03,.97]; vs=[(c[0]+x*R[0]*k,c[1]+y*R[1]*k,zz) for zz,k in zip(zs,q) for x,y in[_sq(2*pi*i/n,0,4) for i in range(n)]]; vs+=[(c[0]+x*R[0]*.86,c[1]+y*R[1]*.86,z[0]-.02) for x,y in[_sq(2*pi*i/n,0,4) for i in range(n)]]
+    M.add(vs,[[j*n+i,(j+1)*n+i,(j+1)*n+(i+1)%n,j*n+(i+1)%n] for j in range(4) for i in range(n)]+[[5*n+i,i,(i+1)%n,5*n+(i+1)%n] for i in range(n)],m,w,True)
+    if trim: [M.tube([(c[0]+x*R[0]*k,c[1]+y*R[1]*k,zz) for x,y in[_sq(2*pi*i/n,0,4) for i in range(n+1)]],.030,trim,w,n=6) for zz,k in((z[0],1+flare),(z[1],1.0))]
+def cuirass(M,a,b,tr,g):   # breastplate with a keel, ribs of steel under it
+    f=lambda x,z:(x*(1.03-.10*max(0,3.0-z)),-.54-.30*(1-abs(x)**2.6)*(.55+.45*sin(min(1,max(0,(z-2.1)/1.7))*pi*.75))-.07*math.exp(-(x/.07)**2)-.09*math.exp(-((abs(x)-.45)/.26)**2-((z-3.50)/.26)**2)+.05*math.exp(-((z-3.13+.18*abs(x))/.05)**2),z)
+    n=36;k=30; vs=[f(-1+2*i/n,2.18+1.72*j/k) for j in range(k+1) for i in range(n+1)]; F=[[j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i] for j in range(k) for i in range(n)]; M.add(vs,F,b,'torso',True)
+    for i in range(3): M.tube([V(f(x,2.95-.26*i-.16*abs(x)))+V((0,-.02,0)) for x in[-1+2*j/24 for j in range(25)]],[.075*(1-.5*abs(-1+j/12)) for j in range(25)],a,'torso',n=8)
+    for s in(-1,1): M.tube([V(f(s*x,z))+V((0,-.015,0)) for x,z in((.04,3.10),(.30,3.18),(.62,3.32),(.90,3.62),(.98,3.88))],.030,tr,'torso',n=6); M.tube([V(f(s*x,z))+V((0,-.02,0)) for x,z in((.30,3.78),(.52,3.62),(.46,3.48),(.72,3.36))],.022,g,'torso',n=5)
 def scarline(M,grow):   # over the left eye. grow: hidden inside the head until the 'scar' key draws it
     m=mat('scar',(.78,.10,.10),.5); m2=mat('scar_edge',(.95,.55,.48),.6); y=-HY-.0165
     pts=[(.40,.36),(.335,.20),(.30,.04),(.262,-.12),(.225,-.27)]; n=len(pts)
@@ -25,18 +43,22 @@ def hero():
 
 # ---- the Shadow King: the same boy twenty years on. Same face, eyes, hair, headphones, scarf and cross, all of it worn out
 def king():
+    from beast3 import horn,plume   # sculpted after the stage is cleared, not before
     def x(M):
-        a=mat('king_armor',(.03,.028,.045),.34,metal=.7); b=mat('king_plate',(.075,.065,.11),.3,metal=.75); c=mat('king_cape',(.022,.014,.04),.85); g=mat('king_rune',(.42,.04,1),.4,emit=1.6); sv=mat('silver',(.72,.7,.8),.28,metal=.6); sc=mat('king_scarf',(.17,.008,.02),.9); hp=mat('hp',(.012,.012,.016),.25); r=random.Random(9); lt=mat('hero_strap',(.13,.06,.035),.5); gy=mat('King_stubble',(.34,.33,.38),.8)
+        a=mat('king_armor',(.03,.028,.045),.34,metal=.7); b=mat('king_plate',(.075,.065,.11),.3,metal=.75); c=mat('king_cape',(.022,.014,.04),.85); g=mat('king_rune',(.42,.04,1),.4,emit=1.6); sv=mat('silver',(.72,.7,.8),.28,metal=.6); sc=mat('king_scarf',(.17,.008,.02),.9); hp=mat('hp',(.012,.012,.016),.25); r=random.Random(9); lt=mat('hero_strap',(.13,.06,.035),.5); gy=mat('King_stubble',(.34,.33,.38),.8); tr=mat('king_trim',(.34,.30,.42),.25,metal=.9); bn=mat('king_bone',(.50,.45,.50),.38); pl=mat('king_plume',(.050,.014,.080),.45,sheen=.4)
         for S,s in sides:
             tw=tailw(S); x=s*1.51
             sheet(M,((s*.02,s*1.25,.62,3.95),(s*.1,s*2.0,1.4,.12)),.07,c,tw,14); [sheet(M,((s*(.1+.42*i),s*(.42+.42*i),1.3,.8),(s*(.2+.5*i),s*(.34+.5*i),1.55,-.0+.17*(i%2))),.05,c,'tip.'+S,5) for i in range(4)]; sheet(M,((s*.6,s*1.12,-.52,2.2),(s*.85,s*1.5,-.66,.4)),.05,c,tw)
-            M.box((s*.56,-.60,3.5),(.86,.22,.78),b,'torso',.08,rot=RY(s*.12)); [M.box((s*.40,-.585-.01*i,2.92-.27*i),(.8-.06*i,.18,.24),b,'torso',.05,rot=RY(-s*.1)) for i in range(3)]; M.box((s*.62,-.725,3.55),(.05,.03,.5),g,'torso',0,rot=RY(s*.5))
-            # stepped, boxy pauldrons with spikes; vambraces; claws of steel
-            for j in range(3): M.box((x+s*(.05+.12*(2-j)),0,4.10-.26*j),(1.38-.10*j,1.34-.08*j,.3),b if j%2==0 else a,'armU.'+S,.07,rot=RY(s*.14))
-            [M.box((x+s*(.0+.3*i),0,4.42+.05*i),(.26,.26,.42),a,'armU.'+S,.03,rot=RY(s*(.2+.2*i))) for i in range(3)]; [M.cyl((x+s*(.05+.36*i),0,4.80+.03*i),.15,.44,b,'armU.'+S,r2=0,n=4) for i in range(3)]
-            M.box((x,0,2.62),(1.18,1.18,.72),a,'armL.'+S,.07); [M.box((x,-.61,2.84-.2*i),(.86-.12*i,.08,.14),b,'armL.'+S,.02) for i in range(3)]; M.box((x,-.67,2.64),(.07,.03,.5),g,'armL.'+S,0); M.box((x,0,2.17),(1.06,1.06,.40),hp,'armL.'+S,.06); [M.box((x-.34+.23*i,-.56,2.12),(.16,.12,.26),b,'armL.'+S,.03) for i in range(4)]
-            M.box((s*.505,-.02,1.62),(1.05,1.07,.5),b,'legU.'+S,.07); M.box((s*.505,-.56,1.1),(.56,.2,.5),b,'legL.'+S,.06); M.box((s*.505,-.02,.60),(1.13,1.15,.84),a,'legL.'+S,.08); M.box((s*.505,-.61,.60),(.5,.07,.6),b,'legL.'+S,.03); M.box((s*.505,-.655,.62),(.05,.03,.44),g,'legL.'+S,0); M.box((s*.505,-.68,.17),(.9,.3,.24),b,'legL.'+S,.05)
-        belt(M,2.12,lt,sv,2.08); M.box((0,-.58,1.62),(.78,.06,.85),c,'torso',.02); M.box((0,-.62,1.55),(.06,.03,.6),g,'torso',0)
+            for i in range(3): plate(M,(x+s*.02,0,3.98-.30*i),(.98+.05*i,.94+.05*i,.66),(-pi,pi),(.02,1.45) if i==0 else (.05,.62),b if i%2==0 else a,'armU.'+S,g if i==0 else tr)
+            for i,(px,pz,q) in enumerate(((.30,4.50,1.0),(.62,4.22,.85),(.86,3.86,.62))): add(M,horn([(x+s*(px-.18),.05,pz-.1),(x+s*(px+.22*q),.0,pz+.40*q),(x+s*(px+.34*q),-.1,pz+.95*q)],.19*q,.05,9,12),bn,'armU.'+S)
+            [add(M,plume((x-s*.3+s*.14*i,.30+.1*(i%3),4.42-.05*(i%4)),(s*(.4+.06*i),.75,-.2-.05*(i%3)),(0,.2,1),r.uniform(.8,1.35),.15,.3),pl,'armU.'+S) for i in range(9)]
+            sleeve(M,(x,0),(.62,.62),(3.02,2.42),a,'armL.'+S,.10,tr); sleeve(M,(x,0),(.60,.60),(2.52,2.26),b,'armL.'+S,.16,tr); add(M,horn([(x+s*.5,.2,2.75),(x+s*.95,.45,3.0),(x+s*1.1,.6,3.45)],.15,0,8,10),bn,'armL.'+S); M.tube([(x,-.70,2.95),(x+.10,-.69,2.72),(x-.08,-.69,2.62),(x,-.70,2.40)],.026,g,'armL.'+S,n=5)
+            sleeve(M,(x,0),(.55,.55),(2.34,1.97),hp,'armL.'+S,.0); [add(M,horn([(x-.36+.24*i,-.50,2.10),(x-.36+.24*i,-.66,1.90),(x-.36+.24*i,-.60,1.66)],.11,0,8,8),bn,'armL.'+S) for i in range(4)]
+            for i in range(3): plate(M,(s*.52,0,1.95-.24*i),(.66+.03*i,.66+.03*i,.42),(-1.5,1.5),(-.9,.25),b if i%2 else a,'legU.'+S,tr)
+            sleeve(M,(s*.505,0),(.58,.58),(1.00,.16),a,'legL.'+S,.07,tr); plate(M,(s*.505,-.30,1.05),(.44,.46,.40),(-1.4,1.4),(-1.2,1.3),b,'legL.'+S,tr); add(M,horn([(s*.505,-.70,1.08),(s*.505,-.98,1.20),(s*.505,-1.06,1.46)],.13,0,8,10),bn,'legL.'+S); M.tube([(s*.505,-.66,.84),(s*.56,-.67,.62),(s*.44,-.67,.50),(s*.505,-.68,.26)],.024,g,'legL.'+S,n=5); [plate(M,(s*.505,-.20-.18*i,.02),(.58-.07*i,.62-.02*i,.40-.06*i),(-1.6,1.6),(.05,1.4),b if i%2 else a,'legL.'+S) for i in range(3)]; add(M,horn([(s*.505,-.95,.14),(s*.505,-1.25,.14),(s*.505,-1.42,.30)],.14,0,8,8),bn,'legL.'+S)
+        cuirass(M,a,b,tr,g)
+        for i in range(34): q=-pi*.5+pi*2*i/34; rr=.88+.10*(i%2); c_=V((sin(q)*rr,cos(q)*rr*.66+.05,3.98+.04*(i%3))); cos(q)>-.35 and add(M,plume(c_,(sin(q),cos(q),-.35),(0,0,1),r.uniform(.75,1.2),.17,.35),pl,'torso')
+        belt(M,2.12,lt,sv,2.08); M.box((0,-.60,1.62),(.78,.04,.85),c,'torso',.015); M.tube([(0,-.64,1.95),(.08,-.64,1.66),(-.06,-.64,1.50),(0,-.64,1.25)],.024,g,'torso',n=5)
         # the red scarf, burnt; the same cross on the chest
         scarf(M,sc,.25); M.tube([(sin(q)*.8,-cos(q)*.62+.02,3.86-.12*cos(q)) for q in[i*2*pi/28 for i in range(29)]],.17,sc,'torso',n=10); [M.tube([(s*.62,-.55,3.98),(s*.36,-.86,3.72),(0,-.94,3.50)],.022,sv,'torso',n=5) for s in(-1,1)]
         cross(M,(0,-.96,3.24),.46,sv,'torso',t=.05)
