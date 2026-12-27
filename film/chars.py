@@ -340,5 +340,5 @@ def npc(i):
             w=mat('spear',(.25,.14,.07),.8); M.cyl((-1.51,-.6,2.6),.06,5.6,w,'armL.R',n=8); M.cyl((-1.51,-.6,5.7),.17,.65,a,'armL.R',r2=0,n=4)
         elif i%3==0: M.box((0,-.515,2.5),(1.3,.05,1.3),mat('ap%d'%i,r.choice(C),.8),'torso',.02)
         elif i%3==1: M.tube([(math.sin(a)*.6,-math.cos(a)*.52,4.02) for a in [k*math.pi/8 for k in range(17)]],.14,mat('sc%d'%i,r.choice(C),.9),'torso')
-        if i%5==1: h=mat('hat%d'%i,r.choice([(.55,.4,.2),(.2,.13,.1)]),.8); M.cyl(HC+V((0,0,.62)),1.0,.08,h,'head'); M.cyl(HC+V((0,0,.85)),.58,.45,h,'head',r2=.5)
+        if i%5==1 and not guard: h=mat('hat%d'%i,r.choice([(.55,.4,.2),(.2,.13,.1)]),.8); M.cyl(HC+V((0,0,.62)),1.0,.08,h,'head'); M.cyl(HC+V((0,0,.85)),.58,.45,h,'head',r2=.5)
     return make('NPC%d'%i,skin=r.choice(S),top=r.choice(C),pants=r.choice([(.12,.1,.1),(.2,.2,.32),(.3,.2,.12)]),hair=['short','long','spiky','bun'][i%4],haircol=r.choice(H),extra=x,seed=i,sleeve=i%2)
