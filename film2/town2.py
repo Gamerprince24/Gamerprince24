@@ -1,9 +1,9 @@
-"""Five sunny-to-dark places: round market square, city gate, bakery, training yard, Shadow King's keystone ruins.
+"""Eight places: round market square, city gate, bakery, training yard, harbour, treasure vault, attic, Shadow King's keystone ruins.
 Each place is a group of objects in SET built round the origin, one shown at a time; BG (hills, mountains, clouds) always shows."""
-import bpy, math, random
+import bpy, math, os, random
 from chars import Mesh, mat, V, Matrix
 from town import ENV, static, xf, house, tree, lamp, stall
-SET={}; AT={k:V((0,0,0)) for k in('square','gate','bakery','yard','ruins')}; BG=[]; PLATES=[]; FLAGS=[]
+SET={}; AT={k:V((0,0,0)) for k in('square','gate','bakery','yard','ruins','harbour','vault','attic')}; BG=[]; PLATES=[]; FLAGS=[]
 sin,cos,pi=math.sin,math.cos,math.pi
 RZ=lambda a:Matrix.Rotation(a,4,'Z')
 def put(M,name,at,**k):
@@ -205,6 +205,104 @@ def yard():
     put(M,'Yard','yard')
     for x in(-10.5,10.5): flag('yard',(x,16.6,9.4),2.6,5.6,(.7,.08,.06),False)
 
+def txt(M,s,loc,size,m,rot=Matrix()):   # lettering as mesh, faces -Y
+    c=bpy.data.curves.new('t','FONT'); c.body=s; c.font=bpy.data.fonts.load(os.path.dirname(os.path.abspath(__file__))+'/../film/Lilita.ttf',check_existing=True); c.size=size; c.align_x='CENTER'; c.align_y='CENTER'; c.extrude=.02; o=bpy.data.objects.new('t',c); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.update(); me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); Q=Matrix.Translation(loc)@rot@Matrix.Rotation(pi/2,4,'X'); M.add([Q@v.co for v in me.vertices],[list(p.vertices) for p in me.polygons],m,'x'); bpy.data.objects.remove(o)
+def coins(M,c,R,h,n,r):   # a heap with every coin its own disc
+    g=gold(); M.cyl(V(c)+V((0,0,h/2-.1)),R*.92,h,g,'x',r2=.1,n=20)
+    for i in range(n): a,q=r.uniform(0,6.28),r.random()**.55; M.cyl(V(c)+V((cos(a)*R*q,sin(a)*R*q,h*(1-q)+.04)),r.uniform(.16,.24),.06,g if i%4 else mat('coin2',(.95,.5,.08),.3,metal=.9),'x',n=9); b=len(M.v)-18; T_=Matrix.Translation(M.v[b]); X=T_@Matrix.Rotation(r.uniform(-.7,.7),4,'X')@Matrix.Rotation(r.uniform(-.7,.7),4,'Y')@T_.inverted(); [M.v.__setitem__(j,X@M.v[j]) for j in range(b,len(M.v))]
+def chest(M,p,a,r,s=1):
+    i0=len(M.v); w=timber(); g=gold(); M.box((0,0,.6*s),(2.4*s,1.4*s,1.2*s),w,'x',.06); M.cyl((0,.65*s,1.75*s),.72*s,2.4*s,w,'x',axis='X',n=16); [M.box((x*s,0,.62*s),(.16*s,1.46*s,1.24*s),g,'x',.02) for x in(-1,0,1)]; M.box((0,-.74*s,.95*s),(.4*s,.1,.44*s),g,'x',.03); coins(M,(0,-.1,1.05*s),.85*s,.6*s,40,r); xf(M,i0,p,a)
+def ship(M,p):
+    i0=len(M.v); hu=mat('hull',(.36,.15,.06),.7); wl=mat('hullt',(.62,.33,.12),.7); g=gold(); sa=mat('sailm',(.93,.86,.72),.85); rs=mat('sailr',(.72,.09,.07),.85); dk=mat('timber',(.16,.085,.045),.85); n=15; k=7; vs=[]
+    for i in range(n):
+        u=i/(n-1)*2-1; w=3.3*(1-max(0,u)**2.6)*(1-.25*max(0,-u)**3); top=3.4+1.9*max(0,-u)**3+1.6*max(0,u)**3
+        for j in range(k): v=j/(k-1); a=pi*v; vs.append((u*10+(1.4*u if u>.6 else 0)*abs(cos(a)),-w*cos(a)*(1 if abs(cos(a))>.3 else 1),top*abs(cos(a))**.6*1.0-1.6*(1-abs(cos(a))**.6)))
+    M.add(vs,[[i*k+j,(i+1)*k+j,(i+1)*k+j+1,i*k+j+1] for i in range(n-1) for j in range(k-1)]+[list(range(k)),list(range((n-1)*k,n*k))[::-1]],hu,'x')
+    for f,m in((.94,wl),(.7,g),(.45,wl)):
+        for s in(-1,1): P=[]; [P.append((( u:=i/(n-1)*2-1)*10+(1.4*u if u>.6 else 0),s*(3.36*(1-max(0,u)**2.6)*(1-.25*max(0,-u)**3)*f**.12+.05),(3.4+1.9*max(0,-u)**3+1.6*max(0,u)**3)*f)) for i in range(n)]; M.tube(P,.16 if m is not g else .1,m,'x',n=6)
+    M.box((0,0,2.7),(17,5.4,.2),wl,'x',0); M.box((-8,0,4.6),(4,5.4,2.8),hu,'x',.1); [M.box((-8+x,-2.78,4.8),(.8,.12,1),ENV['win'],'x',.04) for x in(-1.1,0,1.1)]; M.box((-8,0,6.1),(4.6,6,.25),wl,'x',.05); [M.box((-6.4+x*2.6,-3.35,2.3),(.85,.25,.85),dk,'x',.05) for x in range(6)]
+    M.tube([(10.5,0,5),(14.5,0,7.2)],[.3,.12],dk,'x',n=8); M.ball((11.6,0,4.4),.55,g,'x',(1.5,.8,1))
+    for x,h in((-4,17),(3.5,19)):
+        M.cyl((x,0,h/2+2),.3,h,dk,'x',r2=.16,n=10); M.cyl((x,0,h*.86+2),.9,.7,wl,'x',r2=1.1,n=12)
+        for z0,z1,wd in((5,10.4,4.6),(11,14.6,3.5)):
+            M.cyl((x,0,z1+.1),.14,2*wd+.8,dk,'x',axis='Y',n=8); vs=[(x-.35-1.5*sin(pi*j/6),(-1+2*i/8)*wd*(1.05-.12*j/6*0),z1-(z1-z0)*j/6) for j in range(7) for i in range(9)]; [M.add([vs[j*9+i],vs[j*9+i+1],vs[(j+1)*9+i+1],vs[(j+1)*9+i]],[[0,1,2,3]],rs if i%2 else sa,'x') for j in range(6) for i in range(8)]
+        for s in(-1,1): [M.tube([(x+q,s*3.1,3.4),(x,0,h*.86+1.8)],.035,dk,'x',n=4) for q in(-1.6,-.8,0,.8)]
+        M.add([(x,0,h+2),(x-2.6,.3,h+1.5),(x,0,h+1)],[[0,1,2]],rs,'x')
+    xf(M,i0,p,pi*.0)
+
+def harbour():
+    r=random.Random(41); wd=timber(); dk=mat('timber',(.16,.085,.045),.85); st=mat('wallst',(.5,.42,.32),.9); k=iron(); w=mat('sea',(.02,.22,.34),.07); nt=w.node_tree; b=nt.nodes['Principled BSDF']; no=nt.nodes.new('ShaderNodeTexNoise'); bu=nt.nodes.new('ShaderNodeBump'); tc=nt.nodes.new('ShaderNodeTexCoord'); no.inputs['Scale'].default_value=.55; no.inputs['Detail'].default_value=4; bu.inputs['Strength'].default_value=.55; nt.links.new(tc.outputs['Object'],no.inputs['Vector']); nt.links.new(no.outputs[0],bu.inputs['Height']); nt.links.new(bu.outputs[0],b.inputs['Normal']); ENV['sea']=no
+    M=Mesh(); M.add([(-190,2,-1.3),(190,2,-1.3),(190,190,-1.3),(-190,190,-1.3)],[[0,1,2,3]],w,'x'); put(M,'Sea','harbour')
+    M=Mesh(); M.box((0,-24,-1.4),(120,51,2.6),st,'x',0)
+    for j in range(22):
+        x=-24
+        while x<24: d=r.uniform(1.4,2.6); M.box((x+d/2,1-j*1.22,r.uniform(-.04,.0)),(d*.95,1.15,.2),mat('pv%d'%r.randrange(4),[(.60,.46,.31),(.52,.39,.26),(.67,.53,.37),(.46,.36,.26)][r.randrange(4)],.82),'x',.05); x+=d
+    for i in range(24): M.box((-23+i*2,1.65,.12),(1.9,.7,.5),mat('trim',(.98,.93,.82),.6),'x',.07)
+    for x in(-12.5,13.5):   # jetties
+        for i in range(15): M.box((x,2.6+i*1.05,-.12),(4,.95,.16),wd,'x',.04,rot=RZ(r.uniform(-.02,.02)))
+        for i in range(5): [M.cyl((x+s*1.9,3+i*3.4,-.3),.26,3.2,dk,'x',n=9) for s in(-1,1)]; [M.cyl((x+s*1.9,3+i*3.4,1.2),.3,.16,mat('trim',(1,1,1)),'x',n=9) for s in(-1,1)]
+        [M.tube([(x+s*1.9,3+i*3.4,1.0),(x+s*1.9,4.7+i*3.4,.55),(x+s*1.9,6.4+i*3.4,1.0)],.07,mat('rope',(.6,.43,.22),.95),'x',n=6) for s in(-1,1) for i in range(4)]
+    for x in(-7,-1.5,4,9): M.cyl((x,.9,.55),.34,1.0,k,'x',n=12); M.cyl((x,.9,1.05),.5,.24,k,'x',n=12); M.tube([(x,.5,.6),(x+.6,2,.3),(x+1,6,2)],.07,mat('rope',(.6,.43,.22),.95),'x',n=6)
+    put(M,'Quay','harbour'); M=Mesh(); ship(M,(1,12,-.6)); put(M,'Ship','harbour'); M=Mesh()
+    for q,p in enumerate(((-13.5,22,-1),(20,26,-1),(27,17,-1),(-30,30,-1))): i0=len(M.v); c=[(.8,.15,.1),(.1,.4,.6),(.95,.7,.1),(.2,.55,.3)][q]; M.ball((0,0,.4),1,mat('boat%d'%q,c,.6),'x',(3,1.2,.9)); M.box((0,0,1.0),(4.6,1.9,.12),wd,'x',.04); M.cyl((0,0,4),.1,6,dk,'x',n=7); M.add([(.1,0,7),(.1,0,1.8),(2.8,.3,1.9)],[[0,1,2]],mat('sailm',(1,1,1)),'x'); M.add([(-.1,0,6.4),(-.1,0,1.8),(-2.0,.3,1.9)],[[0,1,2]],mat('boat%d'%q,(1,1,1)),'x'); xf(M,i0,p,r.uniform(-.5,.5))
+    c=V((-44,74,-1)); [M.ball(c+V((r.uniform(-7,7),r.uniform(-5,5),0)),r.uniform(3,5),mat('stone2',(.6,.57,.53),.8),'x',(1,1,.7)) for _ in range(12)]; [M.cyl(c+V((0,0,5+i*3.4)),2.9-.2*i,3.4,mat('trim',(.98,.93,.82),.6) if i%2 else mat('boat0',(1,1,1)),'x',r2=2.7-.2*i,n=20) for i in range(7)]; M.cyl(c+V((0,0,28)),2.4,.5,k,'x',n=20); M.cyl(c+V((0,0,29.6)),1.3,2.8,ENV['lamp'],'x',n=14); M.cyl(c+V((0,0,32)),2,2,mat('redroof',(.62,.14,.08),.7),'x',r2=.1,n=20)
+    for p,s in(((-8.6,-1.2,0),1.2),((-9.9,-.6,0),1.05),((-9.2,-2.4,0),.9),((10.6,-1.4,0),1.15),((11.8,-2.2,0),1)): barrel(M,p,s)
+    for p,s,a in(((-11.4,-2.2,0),2,.2),((-11.2,-2.1,2.05),1.3,.6),((12.6,-.6,0),1.9,.3),((14.4,-1.5,0),1.5,.8)): crate(M,p,s,a)
+    for x,y in((-7.2,-1.9),(9.0,-2.6)): i0=len(M.v); M.box((0,0,.5),(1.8,1.3,.9),wd,'x',.05); [M.ball((-.6+.3*(i%5),-.35+.35*(i//5),1.05),.26,mat('fishm',(.5,.62,.7),.25,metal=.4),'x',(1.6,.6,.5)) for i in range(15)]; xf(M,i0,(x,y,0),r.uniform(-.4,.4))
+    for x in(-17,17,-5.4,6.2): lamp(M,(x,-.6,0))
+    stall(M,(-16.5,-5,0),1.1,(.2,.45,.7),'fruit'); stall(M,(16.5,-6,0),-1.1,(.8,.3,.2),'bread')
+    put(M,'HbProps','harbour')
+    M=Mesh(); [house(M,(s*(27+3*i),4+i*11 if 0 else -6-i*11,0),-s*pi/2,r,['fruit','cloth'][i%2]) for s in(-1,1) for i in range(3)]; put(M,'HbHouses','harbour'); flag('harbour',(-17,-1.1,8.2),1.6,3.6,(.05,.25,.6)); flag('harbour',(17,-1.1,8.2),1.6,3.6,(.05,.25,.6))
+
+def candle(M,p,s=1): M.cyl(V(p)+V((0,0,.3*s)),.12*s,.6*s,mat('wax2',(.95,.88,.7),.5),'x',n=10); M.ball(V(p)+V((0,0,.76*s)),.09*s,mat('flame',(1,.55,.1),.5,emit=9),'x',(1,1,2)); M.ball(V(p)+V((.09*s,0,.5*s)),.05*s,mat('wax2',(1,1,1)),'x',(1,1,2))
+def vault():
+    r=random.Random(19); st=mat('vst',(.32,.25,.2),.85); s2=mat('vst2',(.24,.19,.16),.9); g=gold(); wd=timber(); dk=mat('timber',(.16,.085,.045),.85); k=iron(); stl=mat('steel',(.55,.58,.65),.3,metal=.7)
+    M=Mesh()
+    for i in range(12):
+        for j in range(13): M.box((-12+i*2.2,-13+j*2.2,-.05),(2.13,2.13,.2),mat('vt%d'%((i+j)%2),[(.36,.26,.2),(.16,.1,.09)][(i+j)%2],.35),'x',.03)
+    M.box((0,12.2,8),(28,1,18),st,'x',0); [M.box((s*13.4,-1,8),(1,28,18),st,'x',0) for s in(-1,1)]; M.box((0,-1,16.6),(28,28,.6),s2,'x',0)
+    for i in range(110): x=r.uniform(-13,13); M.box((x,11.65,r.uniform(.6,15)),(r.uniform(1.2,2.3),.22,.85),s2 if i%2 else st,'x',.07)
+    for y in(-6,1,8):   # ribs of the ceiling
+        for a in range(15): q=pi*a/14; M.box((cos(q)*12.4,y,9+sin(q)*7),(2.5,1.1,1),s2 if a%2 else st,'x',.09,rot=Matrix.Rotation(-q+pi/2,4,'Y'))
+        for s in(-1,1): M.cyl((s*12.1,y,4.5),.85,9,st,'x',n=14); M.cyl((s*12.1,y,9),1.2,.8,g,'x',n=14); M.cyl((s*12.1,y,.5),1.2,1,g,'x',n=14)
+    M.cyl((0,11.4,7.2),4.6,.8,stl,'x',axis='Y',n=36); M.cyl((0,10.9,7.2),3.7,.5,k,'x',axis='Y',n=36); M.cyl((0,10.6,7.2),3.2,.4,stl,'x',axis='Y',n=36); [M.cyl((cos(a)*4.1,10.9,7.2+sin(a)*4.1),.26,.5,g,'x',axis='Y',n=8) for a in[i*pi/8 for i in range(16)]]; [M.tube([(0,10.2,7.2),(cos(a)*2.1,10.1,7.2+sin(a)*2.1)],.15,g,'x',n=7) for a in[i*pi/3 for i in range(6)]]; M.tube([(cos(a)*2.1,10.1,7.2+sin(a)*2.1) for a in[i*pi/12 for i in range(25)]],.16,g,'x',n=8); M.ball((0,10.1,7.2),.5,g,'x')
+    for c,R,h,n in(((-6.9,6.4,0),3.7,5.4,210),((6.9,6.6,0),3.8,6.0,220),((-10,-.5,0),2.6,2.2,90),((10.4,.5,0),2.4,2.1,90),((3.6,9.4,0),2.2,1.6,60)): coins(M,c,R,h,n,r)
+    chest(M,(-5.6,3.4,0),.5,r,1.1); chest(M,(6.0,3.8,0),-.5,r,1.2); chest(M,(8.6,-2.6,0),-1.0,r)
+    for i in range(6): a=r.uniform(0,6); M.box((-7+r.uniform(-1.5,1.5),6+r.uniform(-1.6,1.6),3.2+r.random()*.9),(.95,.42,.32),g,'x',.05,rot=RZ(a)@Matrix.Rotation(.3,4,'X'))
+    M.box((0,-2,.05),(4.6,20,.06),mat('carpet',(.6,.04,.07),.9),'x',.01); [M.box((s*2.2,-2,.07),(.16,20,.06),g,'x',0) for s in(-1,1)]
+    M.box((0,2.6,1.5),(6.4,2.2,2.6),dk,'x',.1); M.box((0,2.6,2.9),(7,2.7,.28),wd,'x',.06); [M.box((-2.2+i*2.2,1.45,1.5),(1.7,.12,1.9),wd,'x',.05) for i in range(3)]; [M.cyl((-2.2+i*2.2,1.35,1.5),.34,.1,g,'x',axis='Y',n=8) for i in range(3)]
+    for i in range(9): [M.cyl((-2.9+.42*(i%5)+(3.9 if i>4 else 0),2.2+.4*(i//5),3.08+.07*j),.18,.06,g,'x',n=12) for j in range(3+(i*5)%6)]
+    [candle(M,(x,3.2,3.05),1.2) for x in(-3.1,3.1)]
+    M.cyl((0,1,14.4),2.6,.18,g,'x',n=24); M.cyl((0,1,15.6),.07,4,k,'x',n=6); [candle(M,(cos(a)*2.4,1+sin(a)*2.4,14.5),1.3) for a in[i*pi/5 for i in range(10)]]
+    M.box((0,11.4,13.2),(9.5,.3,1.9),dk,'x',.1); txt(M,'FALL FUND',(0,11.2,13.2),1.7,mat('signglow',(1,.55,.08),.4,emit=2.2)); put(M,'Vault','vault'); [flag('vault',(s*6.6,11.2,12),2,5.4,(.6,.04,.07)) for s in(-1,1)]
+
+def attic():
+    r=random.Random(23); wd=mat('timber2',(.3,.17,.08),.85); dk=mat('timber',(.16,.085,.045),.85); g=gold(); k=iron(); pa=mat('paperm',(.88,.78,.56),.9); M=Mesh()
+    for i in range(16): M.box((-8+i*1.07,-2,-.05),(1.02,20,.16),wd if i%3 else dk,'x',.03)
+    M.box((0,7.4,5),(18,.4,12),mat('plasterw',(.42,.33,.26),.95),'x',0)
+    for s in(-1,1):
+        for i in range(9): M.box((s*(8.4-i*.86),-2,2.4+i*1.02),(1.45,20,.2),wd if i%2 else dk,'x',.03,rot=Matrix.Rotation(s*.87,4,'Y'))
+        for y in(-6,0,6.6): M.tube([(s*8.6,y,1.6),(s*.1,y,11.2)],.3,dk,'x',n=6)
+        M.box((s*8.5,-2,1),(.3,20,2.4),wd,'x',0)
+    M.box((0,-2,10.7),(3.4,20,.2),dk,'x',.03)
+    for y in(-6,0,6.6): M.box((0,y,8.4),(6,.42,.45),dk,'x',.05)
+    M.cyl((0,7.2,7.0),1.9,.3,dk,'x',axis='Y',n=30); M.cyl((0,7.08,7.0),1.6,.24,mat('moonwin',(.35,.55,1),.3,emit=1.5),'x',axis='Y',n=30); M.box((0,6.95,7.0),(.14,.1,3.2),dk,'x',0); M.box((0,6.95,7.0),(3.2,.1,.14),dk,'x',0); M.cyl((.55,6.98,7.4),.5,.08,mat('moondisc',(1,.96,.8),.8,emit=2.6),'x',axis='Y',n=22)
+    M.box((0,2.4,2.55),(6.2,2.5,.25),wd,'x',.05); [M.box((x,y,1.25),(.3,.3,2.5),dk,'x',.03) for x in(-2.8,2.8) for y in(1.4,3.4)]; M.box((2.0,2.4,2.0),(1.7,2.2,.8),dk,'x',.05); M.ball((2.0,1.25,2.0),.12,g,'x')
+    for x,y,n in((-2.4,2.9,9),(-1.95,2.6,6),(-2.5,2.3,4),(2.3,2.9,3)): [M.cyl((x+r.uniform(-.03,.03),y,2.71+.07*j),.19,.06,g,'x',n=14) for j in range(n)]
+    M.box((.2,2.2,2.72),(1.9,1.3,.1),pa,'x',.02,rot=RZ(.05)); M.box((.2,2.2,2.70),(2.1,1.45,.08),mat('ledger',(.4,.05,.05),.6),'x',.02,rot=RZ(.05)); [M.box((-.25+.9*(i//5),1.8+.18*(i%5),2.78),(.7,.03,.01),k,'x',0,rot=RZ(.05)) for i in range(10)]; M.cyl((1.5,3,2.85),.2,.34,k,'x',n=12); M.tube([(1.5,3,2.9),(1.7,3.1,3.6),(1.9,3.15,4.1)],[.02,.08,.01],mat('feather',(.95,.95,.9),.8),'x',n=6)
+    candle(M,(-1.2,3.2,2.68),1.4); candle(M,(2.75,2.1,2.68),1.1); candle(M,(-6.2,5.6,3.6),1.2)
+    for z in(3.4,5.2): M.box((-6.0,6.6,z),(3.6,1.2,.18),wd,'x',.03)
+    for i in range(16): z=3.5 if i<8 else 5.3; M.box((-7.4+.36*(i%8),6.6,z+.62),(.3,.95,r.uniform(1,1.3)),mat('bk%d'%(i%5),[(.5,.06,.05),(.06,.2,.4),(.1,.32,.14),(.55,.38,.08),(.28,.08,.35)][i%5],.7),'x',.03)
+    # the plan on the wall: who gets paid, and the note that explains everything
+    M.box((4.6,7.1,5.0),(4.6,.12,3.6),mat('cork',(.5,.3,.14),.95),'x',.04); [M.box((x,7.02,z),(w,.05,h),pa,'x',.01,rot=Matrix.Rotation(a,4,'Y')) for x,z,w,h,a in((3.1,6.0,1.1,.9,.1),(3.3,4.3,1.2,1.0,-.12),(6.1,6.1,1.0,.9,-.08),(6.1,4.2,1.1,1.0,.1),(4.65,5.1,1.7,1.5,.03))]
+    txt(M,'KING',(4.65,6.96,5.42),.46,mat('ink',(.012,.012,.016),.5)); txt(M,'10 GOLD',(4.65,6.96,5.0),.36,mat('redink',(.7,.03,.03),.8)); txt(M,'EVERY DAY',(4.65,6.96,4.64),.25,mat('ink',(1,1,1)))
+    [M.tube([a,b],.02,mat('redink',(1,1,1)),'x',n=4) for a,b in(((3.1,6.9,6.3),(4.65,6.9,5.7)),((3.3,6.9,4.7),(4.65,6.9,5.7)),((6.1,6.9,6.4),(4.65,6.9,5.7)),((6.1,6.9,4.6),(4.65,6.9,5.7)))]; [M.ball((x,6.9,z),.08,g,'x') for x,z in((3.1,6.3),(3.3,4.7),(6.1,6.4),(6.1,4.6),(4.65,5.7))]
+    M.cyl((-3.6,2.0,.7),.7,1.4,mat('jar',(.7,.85,.9),.05),'x',n=18) if 0 else barrel(M,(-4.4,1.6,0),.9); M.cyl((-4.4,1.6,2.15),.42,.9,mat('jarx',(.55,.75,.85),.08),'x',n=18); M.box((-4.4,1.16,2.15),(.62,.05,.4),pa,'x',.01); txt(M,'LUNCH',(-4.4,1.12,2.15),.2,mat('ink',(1,1,1)))
+    i0=len(M.v); M.box((0,0,.7),(3.2,6,.5),dk,'x',.06); M.box((0,0,1.15),(3,5.8,.5),mat('trim',(.98,.93,.82),.6),'x',.15); M.box((0,-.8,1.35),(3.1,4.2,.4),mat('quilt',(.12,.2,.42),.95),'x',.14); [M.box((-1+i,-2.4+1.05*j,1.57),(.9,.95,.04),mat('patch%d'%((i+j)%3),[(.6,.12,.1),(.15,.3,.55),(.75,.55,.15)][(i+j)%3],.95),'x',.02) for i in range(3) for j in range(4)]; M.ball((0,2.2,1.55),.9,linen_(),'x',(1.2,.7,.4)); xf(M,i0,(6.4,2.6,0),0)
+    M.tube([(-8,-1,6.6),(-3.6,-1,5.8),(0,-1,8.3)],.03,k,'x',n=4) if 0 else None; M.cyl((-5.2,3.0,8.2),.03,2,k,'x',n=5); M.cyl((-5.2,3.0,7.1),.5,.5,k,'x',r2=.15,n=12); M.ball((-5.2,3.0,6.85),.2,ENV['lamp'],'x')
+    put(M,'Attic','attic')
+linen_=lambda:mat('linen',(.86,.8,.68),.85)
+
 def ruins():
     r=random.Random(77); st=mat('slate',(.2,.19,.25),.8); s2=mat('slate2',(.13,.12,.17),.85); k=iron(); rn=mat('rune',(.42,.05,1),.4,emit=2); cy=mat('crystal',(.3,.04,.8),.12,emit=.45)
     M=Mesh(); M.add([(-190,-190,-.3),(190,-190,-.3),(190,190,-.3),(-190,190,-.3)],[[0,1,2,3]],mat('ash',(.12,.11,.15),.95),'x'); M.cyl((0,0,-.35),25,.3,s2,'x',n=48)
@@ -265,4 +363,4 @@ def background():
 
 def build():
     ENV['win']=mat('win',(1,.72,.38),.25,emit=1.4); ENV['lamp']=mat('lampglow',(1,.75,.4),.4,emit=4); ENV['moon']=mat('moonm',(.75,.6,1),.9,emit=1); ENV['star']=mat('starm',(.9,.93,1),.5,emit=2); ENV['crater']=mat('craterm',(.8,.66,.5),.9,emit=.8)
-    background(); square(); gate(); bakery(); yard(); ruins()
+    background(); square(); gate(); bakery(); yard(); harbour(); vault(); attic(); ruins()

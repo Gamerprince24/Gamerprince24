@@ -6,6 +6,7 @@ import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import chars as C, importlib
 town=importlib.import_module(os.environ.get('TOWN','town'))   # each film brings its own places
+K_=importlib.import_module(os.environ.get('CAST','chars'))   # ... and its own people
 from chars import V, Matrix, mat, HC
 from bpy_extras.object_utils import world_to_camera_view
 W=os.environ.get('WORK',HERE+'/work'); FPS=int(os.environ.get('FPS',60))
@@ -93,7 +94,8 @@ def droop(r,t):
 
 # ---- cast
 def cast(r,s): r['s']=s; r.rotation_mode='XYZ'; return r
-HERO=cast(C.hero(),.4); MAYOR=cast(C.mayor(),1.3); BULLY=cast(C.bully(),2.2); BAKER=cast(C.baker(),3.7); KING=cast(C.king(),.0); NP=[cast(C.npc(i),i*.83+.31) for i in range(20)]
+HERO=cast(K_.hero(),.4); MAYOR=cast(K_.mayor(),1.3); BULLY=cast(K_.bully(),2.2); BAKER=cast(K_.baker(),3.7); KING=cast(K_.king(),.0); NP=[cast(K_.npc(i),i*.83+.31) for i in range(20)]
+HAIR=[n for n in C._m['Hero_hair'].node_tree.nodes if n.type=='MIX'][0].inputs; HAIR0=[tuple(HAIR[i].default_value)[:3] for i in(6,7)]; IRIS=[m for m in HERO.children[0].data.materials if m.name.startswith('iris')][0]
 ALL=[HERO,MAYOR,BULLY,BAKER,KING]+NP; KS=1.4; KID=[16,17,18,19]
 RED,GOLD,BLUE,WHT,VIO=(1,.09,.03),(1,.56,.08),(.1,.42,1),(1,.93,.78),(.5,.08,1)
 GE=lambda c: 1.1 if min(c[:3])>.5 else .36   # keeps aura hues saturated under AgX; finish.py adds the bloom
@@ -109,10 +111,12 @@ def galpha(m,a,e=None):
     m.node_tree.nodes['al'].inputs[1].default_value=max(0,a)
     if e is not None: m.node_tree.nodes['em'].inputs[1].default_value=e*GE(m.node_tree.nodes['em'].inputs[0].default_value)
 def shell(r,m,m2):   # inverted hull: glows only outside the silhouette, follows the rig
-    src=r.children[0]; out=[]
+    src=r.children[0]; out=[]; g=bpy.data.node_groups.new('back','GeometryNodeTree')   # slid away from the lens, scaled about it: same outline on screen, never in front of the body
+    for io in('INPUT','OUTPUT'): g.interface.new_socket('Geometry',in_out=io,socket_type='NodeSocketGeometry')
+    a,b,c=[g.nodes.new(n) for n in('NodeGroupInput','GeometryNodeTransform','NodeGroupOutput')]; b.name='t'; g.links.new(a.outputs[0],b.inputs['Geometry']); g.links.new(b.outputs[0],c.inputs[0]); r['back']=g.name
     for mt,d in((m,.1),(m2,.3)):
         o=src.copy(); o.data=src.data.copy(); o.shape_key_clear(); o.data.materials.clear(); o.data.materials.append(mt); o.data.polygons.foreach_set('material_index',[0]*len(o.data.polygons)); o.data.flip_normals(); SC.collection.objects.link(o)
-        dm=o.modifiers.new('d','DISPLACE'); dm.strength=-d; dm.mid_level=0; o.visible_shadow=False; out.append(o)
+        dm=o.modifiers.new('d','DISPLACE'); dm.strength=-d; dm.mid_level=0; o.modifiers.new('back','NODES').node_group=g; o.visible_shadow=False; out.append(o)
     return out
 SM={k:glow('shell_'+k,c,5) for k,c in(('r',RED),('g',GOLD),('b',BLUE),('w',WHT),('v',VIO))}
 SH=[(BULLY,'r'),(MAYOR,'g'),(BAKER,'b'),(NP[0],'r'),(NP[6],'g'),(NP[1],'b'),(NP[2],'b'),(NP[4],'r'),(NP[7],'b'),(NP[9],'r'),(NP[11],'b'),(NP[13],'g'),(HERO,'w'),(KING,'v')]
@@ -289,8 +293,8 @@ def state(t):
     for _ in 0,1: SHOTS[i][1](t,(t-TS[i])/(TS[i+1]-TS[i])); bpy.context.view_layer.update()   # twice: ribbons and streams read the camera and rigs this same call moves
     clear_view(); g,h=POWER
     v=C._m['hero_vein'].node_tree.nodes['Principled BSDF'].inputs; v['Base Color'].default_value=(lerp(.03,1,g),lerp(.03,.85,g),lerp(.036,.6,g),1); v['Emission Color'].default_value=(1,.82,.5,1); v['Emission Strength'].default_value=g*(3.2+.8*sin(t*9))
-    m=[n for n in C._m['Hero_hair'].node_tree.nodes if n.type=='MIX'][0]; m.inputs[6].default_value=(*[lerp(a,b,h) for a,b in zip((.0055,.005,.007),(.42,.42,.5))],1); m.inputs[7].default_value=(*[lerp(a,b,h) for a,b in zip((.018,.017,.023),(.95,.95,1))],1)
-    i_=C._m['iris0.160.150.24'].node_tree.nodes['Principled BSDF'].inputs; i_['Emission Color'].default_value=(1,.8,.4,1); i_['Emission Strength'].default_value=g*2.5
+    for i_,a,b in zip((6,7),HAIR0,((.42,.42,.5),(.95,.95,1))): HAIR[i_].default_value=(*[lerp(x,y,h) for x,y in zip(a,b)],1)
+    i_=IRIS.node_tree.nodes['Principled BSDF'].inputs; i_['Emission Color'].default_value=(1,.8,.4,1); i_['Emission Strength'].default_value=g*2.5
     for r,wind in((HERO,.12+.75*g),(KING,.3)):   # cloth follow-through
         for S,o in(('L',0),('R',1.3)):
             sw=sin(t*(3.2+4*wind)+o)*(.06+.13*wind); mv=.55*max(0,r.pose.bones['legU.'+S].rotation_euler.x if 0 else abs(sin(t*6.6+o)))*(SHOTS[i][0]=='day')
@@ -298,7 +302,9 @@ def state(t):
     bpy.context.view_layer.update()
     for k in SM: galpha(SM2[k],.3*SM[k].node_tree.nodes['al'].inputs[1].default_value)
     for r,k,o in SHO:
-        for x in o: x.hide_render=r.children[0].hide_render or SM[k].node_tree.nodes['al'].inputs[1].default_value<.02
+        off=r.children[0].hide_render or SM[k].node_tree.nodes['al'].inputs[1].default_value<.02
+        for x in o: x.hide_render=off
+        if not off: c=r.matrix_world.inverted()@cam.matrix_world.translation; q=1+2.4/max(1,(c-V((0,0,3))).length); n=bpy.data.node_groups[r['back']].nodes['t']; n.inputs['Scale'].default_value=(q,)*3; n.inputs['Translation'].default_value=c*(1-q)
     p=world_to_camera_view(SC,cam,WARP[0] or HERO.matrix_world@V((0,0,3.6))); return i,(round(p.x,4),round(p.y,4),round(p.z,2))
 R=SC.render; R.engine='BLENDER_EEVEE'; SC.eevee.taa_render_samples=int(os.environ.get('SAMPLES',8)); SC.eevee.shadow_resolution_scale=.5; SC.eevee.shadow_step_count=2; SC.eevee.shadow_ray_count=1; wd.probe_resolution='256'
 for o in AL+[RIM]: o.data.use_shadow=False
