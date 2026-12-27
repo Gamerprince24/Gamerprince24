@@ -8,7 +8,7 @@ gold=lambda:mat('gold',(1,.62,.12),.25,metal=.9); steel=lambda:mat('steel',(.55,
 H=lambda x,y,z:HC+V((x,y,z))
 sides=(('L',1),('R',-1))
 # ---- shared tailoring
-def belt(M,z=2.12,m=None,b=None,w=2.08): M.box((0,0,z),(w,1.14,.26),m or leather(),'torso',.04); M.box((0,-.57,z),(.4,.06,.32),b or gold(),'torso',.03); M.box((0,-.6,z),(.2,.05,.14),dark(),'torso',.01)
+def belt(M,z=2.12,m=None,b=None,w=2.08): M.box((0,0,z),(w,1.13,.25),m or leather(),'torso',.04); M.box((0,-.57,z),(.4,.06,.32),b or gold(),'torso',.03); M.box((0,-.6,z),(.2,.05,.14),dark(),'torso',.01)
 def cuffs(M,m,z=2.42,b=1.0,h=.2):
     for S,s in sides: M.box((s*(1.01+.5*b),0,z),(b+.1,b+.1,h),m,'armL.'+S,.05)
 def boots(M,m,h=.8,trim=None):
