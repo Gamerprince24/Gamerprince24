@@ -85,7 +85,7 @@ ir=nz(1.8)*np.exp(-tt(1.8)*3.4); ir/=np.sqrt((ir**2).sum())
 rev=lambda x,w: x+w*np.stack([fftconvolve(x[:,i],np.roll(ir,i*331))[:N] for i in(0,1)],1)
 v,s=sf.read(W+'/voice.wav'); v=resample_poly(v,SR,s)[:N]; v=np.pad(v,(0,N-len(v))); v=v+.35*bp(v,2500,7000); v=np.tanh(norm(v)*1.5)/np.tanh(1.5)
 for ln in('next','imp'): a,b=[int(q*SR) for q in T[ln]]; b=min(N,b+int(.05*SR)); q=v[a:b]; v[a:b]=norm(q+.5*np.roll(q,int(.012*SR))+.35*lp(q,240)*2)*.98; e=np.zeros(N); e[a:b]=v[a:b]; v=v+.16*fftconvolve(e,ir)[:N]
-en=np.sqrt(lp(v**2,6).clip(0)); dk=1/(1+5.0*en); mix=rev(mu,.35)*.62*(dk**1.25)[:,None]+rev(fx,.18)*.85*(dk**.7)[:,None]+v[:,None]*.82
-mix[-int(.5*SR):]*=np.linspace(1,0,int(.5*SR))[:,None]; mix=np.tanh(mix*1.05); mix*=.93/abs(mix).max(); sf.write(W+'/mix.wav',mix,SR)
+en=np.sqrt(lp(v**2,6).clip(0)); dk=1/(1+5.0*en); a,b=T['imp']; dk*=np.interp(np.arange(N)/SR,[a-.15,a,b,b+.25],[1,.4,.4,1]); mix=rev(mu,.35)*.62*(dk**1.25)[:,None]+rev(fx,.18)*.85*(dk**.7)[:,None]+v[:,None]*.82
+mix[-int(.5*SR):]*=np.linspace(1,0,int(.5*SR))[:,None]; mix=np.tanh(mix*1.05); mix*=.74/abs(mix).max(); sf.write(W+'/mix.wav',mix,SR)
 r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9)
-for k in('town','mayor','came','stole','stop','crack','sun','lit','see'): a,b=[int(q*SR) for q in T[k]]; print(k,'voice %.1f dB, bed %.1f dB'%(r(v[a:b]*.82),r(mix[a:b]-v[a:b,None]*.82)))
+for k in('town','mayor','came','stole','stop','crack','sun','imp','lit','see'): a,b=[int(q*SR) for q in T[k]]; print(k,'voice %.1f dB, bed %.1f dB'%(r(v[a:b]*.82),r(mix[a:b]-v[a:b,None]*.82)))
