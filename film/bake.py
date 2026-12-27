@@ -74,4 +74,4 @@ def bake(out,state,FX,END,FPS,shots,audio):
     SC.frame_start,SC.frame_end=0,N-1; SC.render.fps=FPS; SC.sync_mode='AUDIO_SYNC'
     for c,(_,name) in zip(cuts,shots): SC.timeline_markers.new(name,frame=c)
     s=SC.sequence_editor_create().strips.new_sound('Voice, music, SFX',os.path.abspath(audio),1,0); s.sound.pack()
-    SC.frame_set(0); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out),compress=True); print('curves',n,'actions',len(acts),'MB',os.path.getsize(out)/1e6)
+    SC.frame_set(0); bpy.ops.file.pack_all(); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out),compress=True); print('curves',n,'actions',len(acts),'MB',os.path.getsize(out)/1e6)
