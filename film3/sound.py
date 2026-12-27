@@ -76,7 +76,7 @@ P(suck(.8),PORT-.8,.40); P(boom(3.0,85),PORT,.72); P(rumble(LAND-PORT+.3),PORT,.
 P(rev_(whoosh(1.0,140,3600)),LAND-.98,.50); P(far(roar(1.0),1800),LAND-.95,.22); P(riser(.9),LAND-.9,.28)
 P(sub(2.6,110,22),LAND,1.0); P(boom(3.4,120),LAND,1.0); P(crack(1.3),LAND+.01,.60); P(rocks(2.2,40),LAND+.18,.42); P(whoosh(1.7,3000,110),LAND+.03,.50); P(thunder(3.0),LAND+.1,.45); P(shards(1.4,24,900,3000),LAND+.25,.10); scream(LAND+.15,1.0)
 P(growl(1.0,38),LAND+.55,.34); P(wing(.55),ROAR-.52,.55,-.4); P(wing(.55),ROAR-.44,.55,.4); [P(norm(cum(f*np.exp(-tt(.5)*1.4))*np.exp(-tt(.5)*7)),LAND+.72+i*.03,.10,(-1)**i*.4) for i,f in enumerate((820,1100,960,1260))]
-P(suck(.4),ROAR-.38,.30); P(roar(1.9),ROAR,.95); P(roar(1.6),ROAR+.06,.40,.7); P(growl(2.4,31),ROAR,.45,-.5); P(boom(2.4,80),ROAR,.55); P(whoosh(1.7,240,2400),ROAR+.05,.35); P(shards(1.3,22),ROAR+.35,.10,.5); scream(ROAR+.5,1.7); [stonestep(ROAR+1.3+i*.07+R.uniform(0,.03),.16,R.uniform(-.8,.8)) for i in range(26)]
+P(suck(.4),ROAR-.38,.30); P(roar(1.9),ROAR,.62); P(roar(1.6),ROAR+.06,.24,.7); P(growl(2.4,31),ROAR,.28,-.5); P(boom(2.4,80),ROAR,.55); P(whoosh(1.7,240,2400),ROAR+.05,.35); P(shards(1.3,22),ROAR+.35,.10,.5); scream(ROAR+.5,1.7); [stonestep(ROAR+1.3+i*.07+R.uniform(0,.03),.16,R.uniform(-.8,.8)) for i in range(26)]
 a=ROAR+1.45; P(rev_(flock(1.0,120)),a-.1,.24); P(warp(1.3,130),a,.20); P(growl(1.1,44),a+.1,.26); P(suck(.7),a+.05,.25); P(boom(1.4,70),S['ignored']-.65,.32)
 # iron feet
 for k,ts in(('ignored',(-.1,.42,.94,1.46)),('ignored2',(-.05,.45,.95,1.42)),('walked',(0,.52,1.04,1.56))): [plate(S[k]+q,.46+.10*(k=='walked'),(-1)**i*.15) for i,q in enumerate(ts)]
@@ -148,11 +148,12 @@ v=v+.16*fftconvolve(e,ir)[:N]
 cut=np.ones(N); i=int(LAST*SR); cut[i:]=np.exp(-np.arange(N-i)/SR*60)   # when the hand stops, everything stops
 for b in(fx,mu,mb): b*=cut[:,None]
 en=np.roll(np.sqrt(lp(v**2,6).clip(0)),-int(.07*SR)); loud=np.interp(np.arange(N)/SR,[LAND-1,LAND,S['ignored'],S['ran'],SHATTER,S['face'],BOOM,S['kill'],WHITE,S['faded']],[1.4,2.4,1.4,1.8,2.0,1,2.0,1.1,2.4,1]); en=en*loud; dk=1/(1+11*en)
+punch=np.zeros(N); [punch.__setitem__(slice(int(h*SR),int((h+.20)*SR)),1) for h in(LAND,HIT,SHATTER,WHITE,GRAB)]; punch[int(BOOM*SR):int((BOOM+.14)*SR)]=.6; punch=uniform_filter1d(punch,int(.03*SR)); dk=np.maximum(dk,.55*punch)   # the first fifth of a second of a hit is not held back
 bed=(rev(mu,.32)*.60+rev(mb,.45)*.62)*(dk**1.2)[:,None]+rev(fx,.18)*.80*dk[:,None]
 r=lambda x:20*np.log10(np.sqrt((x**2).mean())+1e-9); room=np.ones(N)
 for k,(a,b) in((k,q) for k,q in T.items() if k!='end'):   # every line stands at least 6 dB clear; a hit just before it keeps its first punch
     i,j=int(a*SR),int(b*SR); d=6-(r(v[i:j]*.85)-r(bed[i:j])); d>0 and room.__setitem__(slice(i,j),10**(-d/20))
-k_=int(.07*SR); room=uniform_filter1d(room,k_); bed*=room[:,None]; mix=bed+v[:,None]*.85
+k_=int(.07*SR); room=np.maximum(uniform_filter1d(room,k_),.85*punch); bed*=room[:,None]; mix=bed+v[:,None]*.85
 P2=np.zeros(N); a=int(LAST*SR); x=tock()*.62+.5*np.pad(tick(1),(0,int(1.6*SR)-int(.12*SR)))[:int(1.6*SR)]; P2[a:a+len(x)]=x[:N-a]; mix+=P2[:,None]*.8   # one last lock of the works, dry
 mix[-int(.15*SR):]*=np.linspace(1,0,int(.15*SR))[:,None]; q=abs(mix).max(1); lim=np.minimum(1,.95/np.maximum(q,1e-6)); from_=int(.004*SR)
 lim=uniform_filter1d(minimum_filter1d(lim,from_*2),from_*2); mix*=lim[:,None]; mix=np.tanh(mix*1.05); mix*=.80/abs(mix).max(); sf.write(W+'/mix.wav',mix,SR)
