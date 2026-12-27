@@ -129,7 +129,7 @@ def S_dock(t,u):   # two sailors leave the quay backwards
     at('harbour','sun'); a=TS[TI['dock']]+.03
     for i,(j,x) in enumerate(((8,-2.0),(5,2.2))):
         r=NP[j]; y=.7; put(r,x,y,.08,dir=(-.1*x,-1),sc=1.05); idle(r,t); f=a+.05*i; falling(r,t,f,-1); q=max(0,t-f-.2); r.location.y+=5.5*q; r.location.z-=9*q*q; arms(r,(2.4+.5*sin(t*30),.5),(2.4+.5*sin(t*30+2),.5),.3,.3) if q>0 else None; face(r,wide=1.3,open=1.3,sad=.6)
-    put(NP[14],-5.6,-1.6,.08,dir=(.9,-.4),sc=1); idle(NP[14],t); falling(NP[14],t,a+.02,1); rings(t,0,-6,.3,a-.25,24,.4,.2); galpha(M_['ring'],.5); goose(t,.1,-1.4,.08,.2)
+    put(NP[14],-6.4,1.0,.08,dir=(.9,-.4),sc=1); idle(NP[14],t); falling(NP[14],t,a+.02,1); rings(t,0,-6,.3,a-.25,24,.4,.2); galpha(M_['ring'],.5); goose(t,.1,-1.4,.08,.2)
     u_=SPL.u; q=np.maximum(0,t-a-.42-.05*(np.arange(60)%2)); ang=u_[:,0]*2*pi; R=.5+q*(2+4*u_[:,1]); SPL.set(np.stack([np.where(np.arange(60)%2,2.2,-2.0)+np.cos(ang)*R,5.0+np.sin(ang)*R*.8,-1.3+q*(9+8*u_[:,2])-16*q*q],1),(.12+.3*u_[:,3])*(q>0)); cam2((lerp(-1.6,-.6,u),-9.6,5.0),(0,2.2,1.9),27); lights(0,0,1)
 def S_vault(t,u):   # how it really works: pay day under the town hall
     at('vault','cozy'); put(MAYOR,0,4.6,.05,dir=(0,-1),sc=1.12); idle(MAYOR,t); k=ss(u,.05,.45); arms(MAYOR,(.3,.2),(1.5*k,-.05),.8,.1); face(MAYOR,t,smile=1.3,lookL=.5); P(MAYOR,'torso',.16*k)
@@ -215,7 +215,7 @@ def S_keep(t,u):
 def S_look1(t,u):   # over the King's shoulder, down at the hero
     duo(t,1.1,0); stand_mayor(t,RM[0]+1,RM[1]-2.6,(-.2,1)); face(MAYOR,t,wide=1.2,sad=1.2,open=.3); put(HERO,-.6,-10.2,.06,dir=(0,1),sc=1.05); idle(HERO,t,.3); k=ss(t,ST('look1')+.05,ST('look1')+.6); P(HERO,'head',-.42*k); arms(HERO,(.2,.03),(.2,.03),.5,.5); face(HERO,t,wide=.3*k); cam2((lerp(6.4,6.0,u),1.2,9.6),(.5,-9.8,3.9),31,(-.6,-10.2,4.5),3.2); key((-3,-4,10),(-.6,-10.2,4),1300,(.78,.68,1)); rim((-5,-17,8),(-.6,-10.2,4.5),2200,(.8,.5,1)); goose(t,-3.4,-11,.06,pi-.2)
 def S_look2(t,u):   # and back up at him
-    at('ruins','doom'); k=ss(t,ST('look2'),ST('look2')+.45); sad_king(t,1-.45*k,open=.1,wide=.9+.4*k,frown=.8); P(KING,'head',.10+.30*k); doom(t,1,.4); plates(t,1,.8); risen(t,1.4); put(HERO,-3.6,-10.6,.06,dir=(.25,1),sc=1.05); idle(HERO,t,.3); P(HERO,'head',-.3); key((-6,-11,10),(0,0,7.5),1500,(.7,.62,1)); rim((6,8,14),(0,0,8),4200,VIO); cam2((lerp(-1.7,-1.5,u),-16.8,4.2),(-.6,0,lerp(6.3,6.7,u)),32,(0,-1,8),3.4)
+    at('ruins','doom'); k=ss(t,ST('look2'),ST('look2')+.45); sad_king(t,1-.45*k,open=.1,wide=.9+.4*k,frown=.8); P(KING,'head',.10+.30*k); doom(t,1,.4); plates(t,1,.8); risen(t,1.4); put(HERO,-3.2,-8.6,.06,dir=(.25,1),sc=1.05); idle(HERO,t,.3); P(HERO,'head',-.3); key((-6,-11,10),(0,0,7.5),1500,(.7,.62,1)); rim((6,8,14),(0,0,8),4200,VIO); cam2((lerp(-1.7,-1.5,u),-16.8,4.2),(-.6,0,lerp(6.3,6.7,u)),32,(0,-1,8),3.4)
 def S_raise(t,u):   # his face fills the frame; a very polite giant
     at('ruins','doom'); a,b=T['raise']; o=talk(t,'raise'); sad_king(t,.45,open=1.2*o,wide=.9-.3*ss(t,b,b+.3),sad=1.3,frown=.5*(t>b),smile=0); P(KING,'head',.30+.05*o,.10*ss(t,a-.1,a+.2)); doom(t,.6,.25); plates(t,1,.5); key((-5,-12,10),(0,0,8),1300,(.78,.68,1)); rim((6,8,14),(0,0,8.5),4200,VIO); cam2((lerp(-.9,-.5,u),lerp(-10.6,-9.5,ss(u,0,1)),6.6),(0,-.6,8.0),36,(0,-1.2,8),2.6)
 def S_end(t,u):   # nobody speaks. the Mayor finally falls, for free
