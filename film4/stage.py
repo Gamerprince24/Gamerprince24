@@ -84,7 +84,7 @@ def shoot(p,t,lens,dof=None,fst=2.4,roll=0,hand=1):   # somebody holds this came
 def dol(u,p0,p1,t0,t1,lens,lens1=None,**k): e=u*u*(3-2*u)*.6+u*.4; shoot(V(p0).lerp(V(p1),e),V(t0).lerp(V(t1),e),lerp(lens,lens1 or lens,e),**k)
 def orb(u,c,r,a0,a1,z0,z1,lens,r1=None,tz=None,**k): e=u*u*(3-2*u)*.5+u*.5; a=lerp(a0,a1,e); q=lerp(r,r1 or r,e); shoot((c[0]+sin(a)*q,c[1]-cos(a)*q,lerp(z0,z1,e)),(c[0],c[1],tz if tz is not None else c[2]),lens,**k)
 def key(p,t,e,col=(1,.85,.68)): KEY.data.specular_factor=1; aim(KEY,p,t); KEY.data.energy=e; KEY.data.color=col
-def rim(p,t,e,col=(.45,.6,1)): aim(RIM,p,t); RIM.data.energy=e; RIM.data.color=col
+def rim(p,t,e,col=(.45,.6,1)): RIM.data.specular_factor=1; aim(RIM,p,t); RIM.data.energy=e; RIM.data.color=col
 def alight(i,p,e,c): AL[i].location=p; AL[i].data.energy=e; AL[i].data.color=c
 def sun(d,e,c): SUN.rotation_euler=d; SUN.data.energy=e; SUN.data.color=c
 def lights(p,e=1,s=1,k=(1,.88,.72),r=(.55,.7,1),re=1):   # three-point light that follows a face
@@ -224,7 +224,7 @@ def state(t):
 CLR={}
 def clear_lens(i):   # rubble that would sit on the lens at any moment of this shot stays out of the whole shot
     if i not in CLR:
-        a,b=TS[i],TS[i+1]; CLR[i]=set(); P_=[(o,o.matrix_world.inverted(),[V(c) for c in(o.bound_box[0],o.bound_box[6])]) for o in SC.objects if o.name.startswith('PillarFallen')]
+        a,b=TS[i],TS[i+1]; CLR[i]=set(); P_=[(o,o.matrix_world.inverted(),[V(c) for c in(o.bound_box[0],o.bound_box[6])]) for o in SC.objects if o.name.startswith(('PillarFallen','PillarStump'))]
         for u in(.02,.35,.7,.98):
             SHOTS[i][1](a+(b-a)*u,u); bpy.context.view_layer.update(); m=cam.matrix_world; f=(m.to_3x3()@V((0,0,-1))).normalized()
             for o,q,(lo,hi) in P_:

@@ -142,7 +142,7 @@ def aerial(t,u):
     vil(t); town_(t); hens(t); birds(t,(2,4,30),17); e=u*u*(3-2*u); shoot(V((16,-66,46)).lerp(V((.8,-29,14.5)),e),V((-3,60,17)).lerp(V((3.5,8,4.6)),e),lerp(25,30,e),hand=.6); d2('rays',(-90,190,150),k=.45*(1-u*.4),col=(1,.80,.50))
 @sh(v0+3.3)
 def street(t,u):
-    vil(t); town_(t); hens(t,.6); birds(t,(0,30,26),12); dol(u,(3.4,-16.0,1.9),(.6,-14.2,2.4),(-1.0,0,4.4),(-1.5,3.5,5.4),26); d2('leaves',n=14,col=(.85,.62,.22),k=.7)
+    vil(t); town_(t); hens(t,.6); birds(t,(0,30,26),12); dol(u,(3.4,-16.0,1.9),(1.7,-13.6,2.6),(-1.0,0,4.4),(-1.5,3.5,5.4),26); d2('leaves',n=14,col=(.85,.62,.22),k=.7)
 KP=(-1.3,2.55); MP=(1.05,2.65)
 def kael_cook(t,v=None,**f): pose(KA,alive(v if v is not None else B(t=(.20,0,.1*sin(t*1.7)),h=(.10,0,.1),l=(.95,.02,-.2),r=(1.0+.12*sin(t*7),.02,.2),el=.75,er=.65+.25*sin(t*7)),t,KA)); put(KA,*KP,0,yaw=.0,sc=1.)
 @sh(S_('m1')-.12)
@@ -192,7 +192,7 @@ def omen(t,u):   # the first sign over the forgotten god
 def rush(t,u):   # doors open; everyone runs out
     t0=S_('a2')-.25; vil(t,'omen',None,0,1.2); hens(t,1.5); CALL.set(t,SGN,72,t*.10); go(KA,t,t0,t0+1.5,(5.3,3.0),(.6,.6),runs=True); face(KA,t,wide=.8,open=.3); go(MO,t,t0+.35,t0+1.9,(5.3,3.2),(2.6,1.5),runs=True); face(MO,t,wide=.8,sad=.7,open=.4)
     if t>t0+1.5: q=ss(t,t0+1.5,t0+2.0); pose(KA,B(t=(-.12*q,0,0),h=(-.60*q,0,0),l=(.3,.3,0),r=(.3,.3,0),el=.6,er=.6)); KA.rotation_euler.z=lerp(yw((5.3,3),(.6,.6)),pi-.3,q)
-    for i,(r,a,b) in enumerate(((SMITH,(-5.6,-1),(-2.6,-.5)),(GIRL,(-3,-8),(-1.6,-3.5)),(BOY,(-2,-9),(-.4,-4.2)),(HUNTER,(-5,6),(-2.4,4)))): go(r,t,t0,t0+1.3+.2*i,a,b,runs=True); face(r,t,wide=.8,open=.5)
+    for i,(r,a,b) in enumerate(((SMITH,(-5.6,-1),(-2.6,-.5)),(GIRL,(-3,-8),(-1.6,-3.5)),(BOY,(-2,-9),(-.4,-4.2)),(HUNTER,(-5,2),(-4.4,1.2)))): go(r,t,t0,t0+1.3+.2*i,a,b,runs=True); face(r,t,wide=.8,open=.5)
     e=u*u*(3-2*u); shoot(V((-3.4,10.2,2.6)).lerp(V((-1.6,8.6,2.2)),e),V((1.2,0,3.6)).lerp(V((.7,.2,4.6)),e),27); d2('leaves',n=30,col=(.70,.52,.22),k=1.5); lights((1,1.5,4.6),.35,1,(1,.75,.4),(1,.6,.3),.6); d2('rays',SGN,k=.7,col=(1,.72,.30))
 be=S_('@beam')
 def column(t,k,p=(.6,.6),r=2.3): z=hill(*p); BG.set(t,(p[0],p[1],z-.1),(r*k,r*k,95)); FG.set(t,np.stack([p[0]+np.cos(FG.r[:20,0]*6.28)*r*1.05,p[1]+np.sin(FG.r[:20,0]*6.28)*r*1.05,FG.r[:20,1]*0+z],1),(1.2+2.2*FG.r[:20,2])*k,.4*k); MG.rise(t,(p[0],p[1],z),r*2.2,16,.07,.8,k); CR_.set(t,(p[0],p[1],z+.16),r*2.1*k,t*.7,flat=True)
@@ -205,10 +205,10 @@ def beam(t,u):   # it chooses
     dol(u,(-5.8,-17,8.5),(-3.8,-15.6,8.0),(.6,2.5,6.2),(.6,2.5,6.2),25); alight(0,(.6,.6,3),5200*k,G_); d2('leaves',n=40,col=(.80,.6,.26),k=2.2)
 @sh(S_('m6')-.12)
 def m6(t,u):   # she has him by the arm
-    vil(t,'omen',None,0,2.4,0); column(t,.42,r=2.6); CALL.set(t,SGN,72,t*.10); pose(KA,B(t=(-.05,0,.25),h=(-.05,0,.55),l=(1.05,.55,0),r=(.4,.4,0),el=.25,er=.6)); body(KA,.6,.6,hill(.6,.6)+.35+.1*sin(t*3),yaw=yw((.6,.6),(3.0,-.2))); face(KA,t,wide=.8,open=.2,sad=.4)
-    pose(MO,B(t=(.35,0,.05*sin(t*20)),h=(-.25,0,0),l=(1.45,-.02,0),r=(1.50,-.05,0),el=.1,er=.1,a=(.7,.1),b=(-.6,.1),ka=.7,kb=.2,z=-.3)); put(MO,2.95,-.18,hill(2.9,-.2),yaw=yw((2.95,-.18),(.6,.6)),sc=1.); say(MO,t,'m6',wide=.9,sad=1,amp=1.2); shoot((-1.4+.3*u,-5.4,4.3),(1.9,.1,4.15),36); lights(head(MO),.6,-1,(1,.76,.36),(1,.7,.3),1.2); d2('glow',(.6,.6,5),r=6,k=.55,col=G_); d2('leaves',n=22,col=(.80,.6,.26),k=2.4)
+    vil(t,'omen',None,0,2.4,0); MG.rise(t,(1.6,.3,0),3.5,12,.06,.5); CALL.set(t,SGN,72,t*.10); pose(KA,B(t=(-.05,0,.25),h=(-.05,0,.55),l=(.62,.25,0),r=(.4,.4,0),el=.25,er=.6)); body(KA,.6,.6,hill(.6,.6)+.35+.1*sin(t*3),yaw=yw((.6,.6),(3.0,-.2))); face(KA,t,wide=.8,open=.2,sad=.4)
+    pose(MO,B(t=(.35,0,.05*sin(t*20)),h=(-.25,0,0),l=(1.02,-.02,0),r=(1.06,-.05,0),el=.1,er=.1,a=(.7,.1),b=(-.6,.1),ka=.7,kb=.2,z=-.3)); put(MO,2.95,-.18,hill(2.9,-.2),yaw=yw((2.95,-.18),(.6,.6)),sc=1.); say(MO,t,'m6',wide=.9,sad=1,amp=1.2); cu(MO,u,-.70,-.52,5.2,40,.12,4.05); lights(head(MO),.8,-1,(1,.76,.36),(1,.7,.3),1.2); d2('glow',(.6,.6,5),r=6,k=.55,col=G_); d2('leaves',n=22,col=(.80,.6,.26),k=2.4)
 @sh(S_('k4')-.30)
-def k4(t,u): vil(t,'omen',None,0,2.4,0); column(t,.42,r=2.6); pose(KA,alive(B(t=(-.05,0,.1),h=(.0,.06,.35),l=(1.05,.55,0),r=(.4,.4,0),el=.25,er=.6),t,KA,1.5)); body(KA,.6,.6,.5+.5*u,yaw=yw((.6,.6),(3.0,-.2))); say(KA,t,'k4',wide=.7,sad=.7); cu(KA,u,-.62,-.44,3.9,48,-.05,4.4); lights(head(KA),.65,1,(1,.80,.42),(1,.75,.4),1.3); d2('glow',(.6,.6,5),r=5,k=.45,col=G_)
+def k4(t,u): vil(t,'omen',None,0,2.4,0); column(t,.42,p=(-1.8,2.6),r=2.6); pose(KA,alive(B(t=(-.05,0,.1),h=(.0,.06,.35),l=(1.05,.55,0),r=(.4,.4,0),el=.25,er=.6),t,KA,1.5)); body(KA,.6,.6,.5+.5*u,yaw=yw((.6,.6),(3.0,-.2))); say(KA,t,'k4',wide=.7,sad=.7); cu(KA,u,-.62,-.44,3.9,48,-.05,4.4); lights(head(KA),.65,1,(1,.80,.42),(1,.75,.4),1.3); d2('glow',(.6,.6,5),r=5,k=.45,col=G_)
 fl=S_('@flash')
 @sh(fl)
 def flash(t,u): k4(t,1.); vil(t,'omen',None,0,2.4,0); column(t,1+2.5*u,r=2.6); d2('glow',(.6,.6,4),r=10+20*u,k=1.2+3*u,col=(1,.85,.5)); d2('flash',k=ei(.25,.92,u,2),col=(1,.97,.88))
@@ -420,7 +420,7 @@ def fall(t,u): ar(t,'white','hush',.3+.3*u,crowd=0); fallen(t); k=1-.6*ss(u,.3,1
 @sh(S_('h1')-.2)
 def h1(t,u): ar(t,'hush','gold',u*.6,crowd=.9); crowd8(t); [face(r,t,smile=1,open=.5+.5*max(talk(t,'h1') if i%2==0 else .4,0)) for i,r in enumerate(VI)]; dol(u,(-5.0,-31.6,7.6),(-2.4,-31.6,7.9),(-.6,-44,11.2),(.6,-44,11.2),29); lights((0,-43,11.5),.9,1,(1,.84,.6))
 @sh(S_('h2')-.12)
-def h2(t,u): ar(t,'hush','gold',.6,crowd=1.2); crowd8(t); face(CARRIER,t,smile=1,open=.95*talk(t,'h2')+.1); face(WASHER,t,smile=1,open=.7); face(ELDER,t,smile=1,sad=.8); r=WASHER; shoot((1.6+.5*u,-38.0,13.6),(1.2,-44,12.0),36); lights((1.4,-43,12),.7,1,(1,.84,.6)); d2('petals',n=26,col=(1,.86,.55),k=1.)
+def h2(t,u): ar(t,'hush','gold',.6,crowd=1.2); crowd8(t); face(CARRIER,t,smile=1,open=.95*talk(t,'h2')+.1); face(WASHER,t,smile=1,open=.7); face(ELDER,t,smile=1,sad=.8); [(P(r,'armU.L',1.9+.25*sin(t*9+i),.95),P(r,'armU.R',1.9+.25*sin(t*9+i+1),.95)) for i,r in enumerate(VI)]; shoot((1.6+.5*u,-38.0,13.6),(1.2,-44,12.0),36); lights((1.4,-43,12),.7,1,(1,.84,.6)); d2('petals',n=26,col=(1,.86,.55),k=1.)
 ce=S_('@cheer')
 @sh(ce)
 def cheer_(t,u): ar(t,'hush','gold',.5*(1-u),crowd=1.4); fallen(t,.6); br=.05*sin(t*7.5); pose(KA,B(t=(.16+br,0,.1),h=(.05-br,0,.5*sin(u*3.5)),l=(.12,.15,0),r=(.12,.15,0),el=.35,er=.35,a=(.1,.08),b=(-.1,.1),ka=.15,kb=.15,z=-.05+br*.6)); put(KA,-.6,YK-2.6,yaw=pi+.35*sin(u*2)); lit((.86,.94,1),7*(1-u)); face(KA,t,open=.35+.2*sin(t*7.5),wide=.4,lit=float(u<.35)); cu(KA,u,.30,.02,5.6,42,-.2,4.1); lights(head(KA),.55); d2('petals',n=20,col=(1,.86,.55),k=1.); d2('sweat',k=.0)
@@ -553,7 +553,7 @@ def fav(t,p,v=None,yaw=0,z=0,**f): pose(FA,alive(v if v is not None else 'stand'
 def vl(p,e=.4,s=1): lights(p,e*1.45,s,(1,.86,.64),(1,.68,.36),1.5); KEY.data.specular_factor=0
 def rip(t,p,k=1): [d2('ripple',(p[0],p[1],.03),r=.6+3.2*f,k=k*(1-f)) for f in[(t*.35+i/3)%1 for i in range(3)]]
 @sh(vo)
-def void_(t,u): vd(t); q=t-vo; kv(t,B(t=(.10,0,0),h=(.35-.35*ss(q,.9,1.7),0,0),l=(.1,.14,0),r=(.1,.14,0),el=.2,er=.2),blink=1-ss(q,.7,1.2)); rip(t,KV); d2('fade',k=1-ss(q,0,.9)); dol(u,(5.4,-20,7.5),(4.0,-17.5,5.8),(0,1.5,5.6),(0,1.5,5.2),25); vl((0,0,4.6),.45)
+def void_(t,u): vd(t); q=t-vo; kv(t,B(t=(.10,0,0),h=(.35-.35*ss(q,.9,1.7),0,0),l=(.1,.14,0),r=(.1,.14,0),el=.2,er=.2),blink=1-ss(q,.7,1.2)); rip(t,KV); d2('fade',k=1-ss(q,0,.9)); dol(u,(5.4,-20,7.5),(4.0,-17.5,5.8),(0,1.5,5.6),(0,1.5,5.2),25); vl((0,0,4.6),.45); RIM.data.specular_factor=0
 @sh(S_('k8')-.35)
 def k8(t,u): vd(t); kv(t,B(h=(-.08,.05,.5*sin((t-S_('k8'))*1.6)),l=(.15,.2,0),r=(.15,.2,0),el=.35,er=.35),open=.75*talk(t,'k8'),wide=.4,sad=.4); rip(t,KV); cu(KA,u,.55,.30,4.7,44,.05,4.35); vl(head(KA),.42)
 li=S_('@light')
@@ -564,7 +564,7 @@ def light_(t,u): vd(t); y0=fwalk(t); kv(t,B(h=(-.02,0,0),l=(.1,.14,0),r=(.1,.14,
 def k9(t,u): vd(t); y0=fwalk(t); kv(t,B(t=(-.03,0,.05),h=(-.02,0,0),l=(.2,.18,0),r=(.2,.18,0),el=.45,er=.45),open=.75*talk(t,'k9'),wide=.45,sad=.5); go(FA,t,li-.3,S_('@kneel')-.1,(0,46),(0,6.2),ease=lambda x:x*x*(3-2*x)); face(FA,t); alight(1,(0,y0-1.5,7),700,(1,.74,.4)); cu(KA,u,-.45,-.28,4.6,45,.05,4.35); vl(head(KA),.42,-1); d2('glow',(0,y0,5),r=8,k=.4,col=(1,.74,.36))
 kn=S_('@kneel'); FK=(0,3.55)
 @sh(kn-.35)
-def kneel_(t,u): vd(t); q=t-kn; kv(t,h_:=B(h=(-.05+.22*ss(q,.5,1.3),0,0),l=(.12,.16,0),r=(.12,.16,0),el=.3,er=.3),wide=.4,sad=.4); s=ss(q,-.3,.35); go(FA,t,kn-.9,kn+.35,(0,6.2),(0,FK[1])) if q<.35 else fav(t,FK,track(q,[(.35,'stand'),(1.2,'kneelup')]),smile=.4,sad=.3); face(FA,t,smile=.4,sad=.3); rip(t,FK); dol(u,(-13.0,-1.4,4.2),(-11.2,-1.0,3.7),(0,1.8,3.7),(0,1.8,3.5),29); vl((0,2,4.6),.5,-1); alight(1,(0,2.4,7.4),420,(1,.74,.40))
+def kneel_(t,u): vd(t); q=t-kn; kv(t,h_:=B(h=(-.05+.22*ss(q,.5,1.3),0,0),l=(.12,.16,0),r=(.12,.16,0),el=.3,er=.3),wide=.4,sad=.4); s=ss(q,-.3,.35); go(FA,t,kn-.9,kn+.35,(0,6.2),(0,FK[1])) if q<.35 else fav(t,FK,track(q,[(.35,'stand'),(1.2,'kneelup')]),smile=.4,sad=.3); face(FA,t,smile=.4,sad=.3); rip(t,FK); dol(u,(-13.0,-1.4,4.2),(-11.2,-1.0,3.7),(0,1.8,3.7),(0,1.8,3.5),29); vl((0,2,4.6),.5,-1); RIM.data.specular_factor=0; alight(1,(0,2.4,7.4),420,(1,.74,.40))
 FKN=np.array(PO['kneelup']); 
 @sh(S_('f1')-.45)
 def f1_(t,u): vd(t); kv(t,wide=.5,sad=.4); fav(t,FK,B(t=(.06,0,0),h=(-.12,.03,0),l=(.6,.1,0),r=(.9,.10,0),el=.5,er=.5,a=(1.5,.05),b=(-.05,.05),ka=1.55,kb=1.6,z=-1.02),open=.8*talk(t,'f1'),smile=.45,sad=.55); cu(FA,u,-.38,-.20,4.0,46,.1,3.55); vl(head(FA),.45)
@@ -604,7 +604,7 @@ re_=S_('@remember')
 @sh(re_)
 def remember(t,u): rm(t); show('room','bread'); bread(t,(-.15,1.25,2.78)); shoulder(t,.9); pose(KA,'stand'); put(KA,*KP,yaw=.6); face(MO,t,smile=1,open=.15); y=MO.rotation_euler.z; cu(MO,u,.55,.35,3.6,48,.05,4.5); lights(head(MO),.55,1,(1,.86,.64),(1,.72,.45),1.3); d2('grade',mode='dream',k=1.); d2('flash',k=1-ez(0,.45,t-re_)+ei(1.2,1.45,t-re_),col=(1,.95,.84))
 @sh(re_+1.45)
-def resolve(t,u): vd(t); q=t-re_-1.45; kv(t,B(t=(.02,0,0),h=(.10-.2*ss(q,.1,.8),0,0),l=(.2,.2,0),r=(.2,.2,0),el=.9*ss(q,.3,.9),er=.9*ss(q,.3,.9)),sad=.6*(1-ss(q,.3,1.1)),angry=.7*ss(q,.3,1.1)); p=fist(KA); shoot(p+V((-1.7,3.0,.6)),p+V((.35,.1,.75)),38,hand=.6); vl(p,.35); d2('flare',p+V((0,.6,0)),r=.8*ss(q,.5,.9),k=.7,col=(1,.75,.3))
+def resolve(t,u): vd(t); q=t-re_-1.45; kv(t,B(t=(.02,0,0),h=(.10-.2*ss(q,.1,.8),0,0),l=(.2,.2,0),r=(.2,.2,0),el=.9*ss(q,.3,.9),er=.9*ss(q,.3,.9)),sad=.6*(1-ss(q,.3,1.1)),angry=.7*ss(q,.3,1.1)); p=fist(KA); cu(KA,u,-.62,-.44,4.6,42,-1.2,3.3); vl(p,.7); alight(1,p+V((-1.6,2.6,1.2)),260,(1,.80,.50)); d2('flare',p+V((0,.6,0)),r=.8*ss(q,.5,.9),k=.7,col=(1,.75,.3))
 @sh(S_('k14')-.35)
 def k14(t,u): vd(t); kv(t,B(t=(.03,0,0),h=(-.08,0,0),l=(.2,.2,0),r=(.2,.2,0),el=.9,er=.9),open=.85*talk(t,'k14'),angry=.65,sad=.35); cu(KA,u,.20,.02,3.9,47,-.02,4.42); vl(head(KA),.48); MG.rise(t,(0,0,0),3,7,.035,.15,1); d2('glow',(0,.5,4),r=5,k=.3*u,col=G_)
 @sh(S_('f10')-.5)
@@ -649,12 +649,12 @@ def tr5(t,u):   # he is not climbing. the ground is being left behind
 @sh(tb+5.72)
 def tr6(t,u):   # eyes like a morning
     q=t-tb-5.72; ruinsky(t,'true'); k=ss(q,.22,.36); pose(KA,alive(B(t=(-.06,0,0),h=(.10-.14*k,0,0),l=(.25,.5,0),r=(.25,.5,0),el=.35,er=.35),t,KA)); body(KA,0,0,3.0,yaw=.1); godk(t,1,1,1); face(KA,t,blink=1-k,lit=k,angry=.55); k>.1 and eyes(KA,(1,.86,.5),1.2*k+1.2*bump(q,.25,.36,.42,.7)); d2('warp',head(KA),kind='ring',r=7*ez(.28,.8,q),k=1-ez(.28,.8,q)); cu(KA,u,.16,.06,3.9,47,-.02,4.45,hand=1.3); lights(head(KA),.7,1,(1,.88,.62),(1,.78,.42),2.4)
-def titanl(t,k,p=(0,30,-8),s=2.7,e=2.0): TG.hide_render=k<.02; TG.location=p; TG.scale=(s,)*3; TG.rotation_euler=(.02*sin(t*.6),0,0); setm(TG.material_slots[0].material,al=k,e=e)
+def titanl(t,k,p=(0,62,-20),s=6.0,e=3.0): TG.hide_render=k<.02; TG.location=p; TG.scale=(s,)*3; TG.rotation_euler=(.02*sin(t*.6),0,0); setm(TG.material_slots[0].material,al=k,e=e)
 @sh(tb+6.45)
 def tr7(t,u):   # what stands behind him
     q=t-tb-6.45; ruinsky(t,'true',crowd=0); k=ss(q,.0,.85); titanl(t,k*.95); pose(KA,alive('open',t,KA)); body(KA,0,0,3.0,yaw=0); godk(t,1,1,1); face(KA,t,lit=1,angry=.6); roots(t,1); s=2.2*ss(q,.5,1.1)
-    for c,r in zip('wdtj',(WA,DE,TM,JU)): p=dict(w=(8.5,-10.5,0),d=(-9,-10.5,2.4),t=(-15,-3,0),j=(1.5,-17.5,0))[c]; d=V((p[0],p[1],0)).normalized(); pose(r,alive('back' if c!='d' else 'hurt',t,r)); put(r,p[0]+d.x*s,p[1]+d.y*s,p[2],yaw=yw(p,(0,0)),sc=r['sc']); face(r,t,wide=1,open=.5,sad=.6)
-    wfire(t,.35,16); CR_.set(t,(0,34,42),30*k+.1,t*.12,1.2,al=.7*k); d2('rays',(0,32,44),k=.9*k,col=(1,.86,.55)); shoot((-6.5+1.5*u,-39.5,3.0),(0,0,18.5),21,hand=1.2); lights((0,0,8),1.2,1,(1,.86,.6),(1,.75,.4),1.6)
+    for c,r in zip('wdtj',(WA,DE,TM,JU)): p=dict(w=(12.5,-7.5,0),d=(-8,-10.5,2.4),t=(-14,-1,0),j=(6.6,-15.5,0))[c]; d=V((p[0],p[1],0)).normalized(); pose(r,alive('back' if c!='d' else 'hurt',t,r)); put(r,p[0]+d.x*s,p[1]+d.y*s,p[2],yaw=yw(p,(0,0)),sc=r['sc']); face(r,t,wide=1,open=.5,sad=.6)
+    wfire(t,.35,16); CR_.set(t,(0,70,84),50*k+.1,t*.12,1.2,al=.85*k); d2('rays',(0,62,84),k=.9*k,col=(1,.86,.55)); shoot((-5.5+1.5*u,-39.5,3.0),(0,0,20.5),21,hand=1.2); lights((0,0,8),1.2,1,(1,.86,.6),(1,.75,.4),1.6)
 BKP=dict(w=(9,11,0),d=(-10,11,2.4),t=(-16,-4,0),j=(1,17,0))
 def scared(t,c,*lines,**k):
     r=dict(w=WA,d=DE,t=TM,j=JU)[c]; p=BKP[c]; n=V((p[0],p[1],0)).normalized(); t0=S_(lines[0])-.15; s=1.4*ss(t,t0+.2,t0+.75); pose(r,alive(k.pop('v','back'),t,r,1.6)); put(r,p[0]+n.x*s,p[1]+n.y*s,p[2],yaw=yw(p,(0,0)),sc=r['sc']); say(r,t,*lines,wide=1,sad=.6,**k); return r
@@ -674,7 +674,7 @@ def open_(t,u):   # he does not break them. he forgives them for existing
 @sh(S_('k15')-.25)
 def k15(t,u): ruinsky(t); kgod(t,B(t=(-.05,0,0),h=(.10,0,0),l=(.2,.35,0),r=(.2,.35,0),el=.3,er=.3),open=.7*talk(t,'k15'),sad=.2); eyes(KA,(1,.86,.5),.6); cu(KA,u,-.30,-.12,4.4,45,-.10,4.4); lights(head(KA),.65,-1,(1,.88,.62),(1,.78,.42),2.2)
 @sh(S_('k16')-.3)
-def k16(t,u): ruinsky(t); kgod(t,B(t=(-.03,0,0),h=(.16,0,0),l=(.2,.38,0),r=(.2,.38,0),el=.5,er=.5),open=.75*talk(t,'k16'),angry=.9); four(t,look=(0,0)); shoot((-2.9+1.4*u,6.8,3.3),(0,0,7.0),33); titanl(t,.75,(0,-34,-8)); lights(head(KA),.8,1,(1,.88,.62),(1,.78,.42),2.2); eyes(KA,(1,.86,.5),.7)
+def k16(t,u): ruinsky(t); kgod(t,B(t=(-.03,0,0),h=(.16,0,0),l=(.2,.38,0),r=(.2,.38,0),el=.5,er=.5),open=.75*talk(t,'k16'),angry=.9); four(t,look=(0,0)); shoot((-2.9+1.4*u,6.8,3.3),(0,0,7.0),33); titanl(t,.75,(0,-34,-8),2.7,2.0); lights(head(KA),.8,1,(1,.88,.62),(1,.78,.42),2.2); eyes(KA,(1,.86,.5),.7)
 au=S_('@aura')
 @sh(au)
 def aura2(t,u): q=t-au; ruinsky(t); kgod(t,track(q,[(0,'open'),(.25,'castup','o'),(.6,'open')]),open=.5*bump(q,.1,.3,.7,1.0)); r=46*ez(.18,1.1,q,2.2); DG.set(t,(0,0,0),r+.1,.9*(1-ss(q,.7,1.25))); shock(R2,t,au+.2,(0,0,.6),70,1.1); shock(R1,t,au+.3,(0,0,.6),52,1.1); roots(t,1,1.3); PU.blast(t,au+.2,(0,0,0),42,1.6,.25,cols=((.55,.34,.12),(.95,.74,.40),(1,.95,.80))); S1.burst(t,au+.2,(0,0,2),30,14,.6,80); four(t,'wdtj',look=(0,0),w='block',d='hurt',t='block',j='block'); d2('warp',(0,0,5),kind='ring',r=60*ez(.18,1,q),k=1.1*(1-ez(.18,1,q))); shoot((-19,-50,22),(0,2,9),24,hand=1.6); titanl(t,.5); lights((0,0,8),1.0,1,(1,.88,.62),(1,.78,.42),1.5)
@@ -683,14 +683,14 @@ def k17(t,u): ruinsky(t); kgod(t,B(t=(-.02,0,0),h=(.08,0,0),l=(.2,.35,0),r=(.2,.
 # ================================================================ 8. the fall of the gods
 KW=(0,-13.5,0)
 @sh(S_('wr')-.1)
-def wr(t,u): ruinsky(t,'true','god',.8); pose(WA,alive('roar',t,WA)); P(WA,'head',-.45+.05*sin(t*40)); put(WA,3,19,yaw=0,sc=WA['sc']); say(WA,t,'wr',angry=1,amp=1.5); face(WA,angry=1,open=max(.6,talk(t,'wr'))); wfire(t,1.6); WS.set(t,(3,23,9),9,t*.5); PB.blast(t,S_('wr'),(3,19,0),10,.9,.6); d2('warp',head(WA),kind='heat',r=9,k=1.); S1.hang(t,(3,18,0),8,9,.3,ss(u,0,.6),50,3); shoot((-1.2+.5*u,7.6,1.5),(3,19,7.0),30,hand=2.2); lights(head(WA),1.5,1,(1,.7,.45),(1,.3,.08),2)
+def wr(t,u): ruinsky(t,'true','god',.8); pose(WA,alive('roar',t,WA)); P(WA,'head',-.12+.05*sin(t*40)); put(WA,3,19,yaw=0,sc=WA['sc']); say(WA,t,'wr',angry=1,amp=1.5); face(WA,angry=1,open=max(.6,talk(t,'wr'))); wfire(t,.75); WS.set(t,(3,23,9),9,t*.5); PB.blast(t,S_('wr'),(3,19,0),10,.9,.6); d2('warp',head(WA),kind='heat',r=9,k=1.); S1.hang(t,(3,18,0),8,9,.3,ss(u,0,.6),50,3); shoot((-.6+.5*u,5.6,3.4),(3,19,7.6),30,hand=2.2); lights(head(WA),1.5,1,(1,.7,.45),(1,.3,.08),2)
 @sh(S_('w6')-.15)
 def w6(t,u):   # out of the flame, a blade as long as a house
     q=t-S_('w6')+.15; ruinsky(t,'true','god',.8); pose(WA,alive(track(q,[(0,B(t=(-.05,0,.3),h=(0,0,-.2),l=(.5,.5,0),r=(1.3,.25,0),el=1.1,er=.3,a=(.3,.15),b=(-.3,.15),ka=.3,kb=.3,z=-.1)),(.8,B(t=(-.10,0,.3),h=(0,0,-.2),l=(.5,.6,0),r=(2.0,.35,0),el=1.2,er=.15,a=(.3,.15),b=(-.3,.15),ka=.3,kb=.3,z=-.1))]),t,WA)); put(WA,3,19,yaw=0,sc=WA['sc']); say(WA,t,'w6',angry=1,amp=1.3); bk_=ss(q,.1,.75); sword(t,.02+1.40*bk_); arcs(t,fist(WA),2.2,9*bk_,(1,.8,.35),4,.09); d2('flare',fist(WA),r=6*bump(q,.0,.2,.5,1.0),col=Re,k=1); ME.rise(t,WA.location,6,16,.12,.6); shoot((-6.4+.8*u,4.6,1.7),(2.6,19,9.2),27); lights(head(WA),1.5,1,(1,.72,.45),(1,.3,.08),2); d2('glow',(3,19,9),r=14,k=.5*bk_,col=(1,.3,.08))
 wf=S_('@warfall')
 @sh(wf)
 def wf1(t,u):   # over the crater in one leap
-    q=t-wf; ruinsky(t,'true','god',.7); y=lerp(19,9,min(1,q/.62)) if q<.62 else lerp(9,-7.4,min(1,(q-.62)/1.3)); z=0 if q<.62 else 11.5*sin(pi*min(1,(q-.62)/1.3)); q<.62 and run(WA,q*15); put(WA,lerp(3,.6,min(1,q/1.9)),y,z,yaw=0,sc=WA['sc']); (P(WA,'armU.R',2.5,.3),P(WA,'armL.R',.2)) if q<.62 else pose(WA,track(q,[(.62,'up'),(1.5,'up'),(1.95,'smash','i')])); face(WA,t,angry=1,open=1); sword(t,1.42); roots(t,1); kgod(t,B(t=(-.02,0,0),h=(-.08,0,0),l=(.1,.12,0),r=(.1,.12,0),el=.15,er=.15),KW); q>.6 and PU.blast(t,wf+.62,(1.8,9,0),8,.9); shoot((-17.5,-10.5+1.2*u,2.4),(0,lerp(-1.5,-8.5,u),lerp(6.0,7.2,sin(pi*u))),20,hand=1.5); lights((0,-8,7),1.2,-1,(1,.82,.55),(1,.35,.1),1.4)
+    q=t-wf; ruinsky(t,'true','god',.7); y=lerp(19,9,min(1,q/.62)) if q<.62 else lerp(9,-7.4,min(1,(q-.62)/1.3)); z=0 if q<.62 else 11.5*sin(pi*min(1,(q-.62)/1.3)); q<.62 and run(WA,q*15); put(WA,lerp(3,.6,min(1,q/1.9)),y,z,yaw=0,sc=WA['sc']); (P(WA,'armU.R',2.5,.3),P(WA,'armL.R',.2)) if q<.62 else pose(WA,track(q,[(.62,'up'),(1.5,'up'),(1.95,'smash','i')])); face(WA,t,angry=1,open=1); sword(t,1.42); roots(t,1); kgod(t,B(t=(-.02,0,0),h=(-.08,0,0),l=(.1,.12,0),r=(.1,.12,0),el=.15,er=.15),KW); q>.6 and PU.blast(t,wf+.62,(1.8,9,0),8,.9); shoot((KW[0]-5.2+.8*u,KW[1]-10.5,2.4),(lerp(1.8,.6,u),lerp(8,-4,u),lerp(6.0,7.6,sin(pi*u))),23,hand=1.5); lights((0,-8,7),1.2,-1,(1,.82,.55),(1,.35,.1),1.4)
 HT['wf1']=(wf+2.0,'black')
 @sh(wf+1.42)
 def wf2(t,u):   # one hand
@@ -722,14 +722,14 @@ def kwalk(t): return -15.0+1.55*max(0,min(3.0,t-df-.55))
 def vbeam(t,k,tip): s=DP+V((.5,-3,6)); beamto(BV,t*1.4,s,s.lerp(V(tip),max(.02,k)),2.7*(1+.08*sin(t*43)),1); d2('glow',s,r=9,k=.8,col=Vi)
 @sh(df)
 def df1(t,u):   # everything she has
-    q=t-df; ruinsky(t,'violet'); k=ei(.12,.42,q,1.5); y=kwalk(t); dsky(t,'cast',open=1); bend(t); q>.1 and vbeam(t,k,(0,y+2.4,3.6)); go(KA,t,df+.55,df+3.55,(0,-15),(0,-10.35)); godk(t,1,1,0); face(KA,t,lit=1,angry=.5); hit(t,df+.42,(0,y+2.6,3.6),Vi,7,1.1,(1,.9,1)); q>.4 and splitbeam(t,y); shoot((-25,-23,5.5),(-1.0,-4,7.2),22,hand=1.6); lights((0,y,5),1,1,(.95,.85,1),(1,.7,.35),2)
+    q=t-df; ruinsky(t,'violet'); k=ei(.12,.42,q,1.5); y=kwalk(t); dsky(t,'cast',open=1); bend(t); q>.1 and vbeam(t,k,(0,y+2.4,3.6)); go(KA,t,df+.55,df+3.55,(0,-15),(0,-10.35)); godk(t,1,1,0); face(KA,t,lit=1,angry=.5); hit(t,df+.42,(0,y+2.6,3.6),Vi,7,1.1,(1,.9,1)); q>.4 and splitbeam(t,y); shoot((-8.5,y-10.5,3.2),(1.0,y+7,6.0),23,hand=1.6); lights((0,y,5),1,1,(.95,.85,1),(1,.7,.35),2)
 def splitbeam(t,y):   # it comes to him and goes round
     w=np.linspace(0,1,26); a0=np.arange(12)*.5236+.26; o=[]
     for i,a in enumerate(a0): rr_=.9+3.3*np.sin(np.pi*np.clip(w*1.3,0,1)*.5)**.8+.25*np.sin(w*14-t*16+i); o.append(np.stack([np.cos(a)*rr_,y+3.0-w*15,np.maximum(.25,3.4+np.sin(a)*rr_*1.05+w*.6)],1))
     RV.set(o,.95*(1-w*.55)[None]*np.where(np.cos(a0)*np.sign(cam.location.x)>.2,.12,1)[:,None],t=t*3); DG.set(t*2,(0,y,3.0),(2.5,2.5,2.9),.55,(-pi/2-.35,0,0)); d2('warp',(0,y+1.6,3.6),kind='ring',r=5+.6*sin(t*33),k=.35); [d2('sparks',(0,y+2.3,3.6),q=(t*2.6+j*.33)%1,r=7,col=(1,.8,.6),n=12,seed=int(t*2.6+j*.33)*3+j) for j in range(3)]
 @sh(df+1.05)
 def df2(t,u):   # he walks through it as if it were weather
-    q=t-df; ruinsky(t,'violet'); y=kwalk(t); dsky(t,'cast',open=1); go(KA,t,df+.55,df+3.55,(0,-15),(0,-10.35)); P(KA,'head',.02,0,0); godk(t,1,1,0); face(KA,t,lit=1,angry=.55); eyes(KA,(1,.86,.5),.6); splitbeam(t,y); beamto(BV,t*1.4,DP+V((.5,-3,6)),(0,y+3.0,3.8),2.7,1); BV.o.hide_render=False; PU.set([(sin(i*2.4)*3.2,y-1-i*.6,.3+.08*i) for i in range(18)],[.5+.06*i for i in range(18)],[.3+.03*i for i in range(18)],((.22,.08,.36),(.55,.36,.78),(.9,.8,1))); shoot((-10.0+1.6*u,y+5.4,1.7),(.1,y+.4,4.0),30,hand=1.0); lights(head(KA),.9,1,(1,.90,.72),(.6,.2,1),2.4); d2('lines',(0,y,3.8),k=.35,col=(.85,.65,1))
+    q=t-df; ruinsky(t,'violet'); y=kwalk(t); dsky(t,'cast',open=1); go(KA,t,df+.55,df+3.55,(0,-15),(0,-10.35)); P(KA,'head',.02,0,0); godk(t,1,1,0); face(KA,t,lit=1,angry=.55); eyes(KA,(1,.86,.5),.6); splitbeam(t,y); beamto(BV,t*1.4,DP+V((.5,-3,6)),(0,y+3.0,3.8),2.1,1); BV.o.hide_render=False; PU.set([(sin(i*2.4)*3.2,y-1-i*.6,.3+.08*i) for i in range(18)],[.5+.06*i for i in range(18)],[.3+.03*i for i in range(18)],((.22,.08,.36),(.55,.36,.78),(.9,.8,1))); shoot((-10.6+1.4*u,y+2.6,3.2),(.1,y+.5,3.9),30,hand=1.0); lights(head(KA),.9,1,(1,.90,.72),(.6,.2,1),2.4); d2('lines',(0,y,3.8),k=.35,col=(.85,.65,1))
 @sh(df+2.95)
 def df3(t,u):   # a small sun
     q=t-df; ruinsky(t,'violet'); y=-10.9; k=ss(q,3.05,3.8); kgod(t,track(q,[(2.95,'stand'),(3.35,B(t=(-.02,0,.25),h=(-.12,0,-.2),l=(.1,.2,0),r=(1.95,.06,0),el=.3,er=.12,a=(.2,.06),b=(-.2,.06),ka=.15,kb=.1),'o')]),(0,y,0),silk=0); p=fist(KA)+V((0,.6,1.0)); OG.set(t*2,p,.15+1.15*k); splitbeam(t,y) if q<3.5 else None; d2('flare',p,r=4.2*k,col=GD,k=1); d2('warp',p,kind='pinch',r=5,k=.7*k*(1-ss(q,3.85,4))); w=np.linspace(0,1,34); RG.set([[tuple(p+V((cos(i*.785+t*5-s*3)*(1.2+3.2*s),1.2*sin(i*2+s*3),sin(i*.785+t*5-s*3)*(1.2+3.2*s)))) for s in w] for i in range(8)],.10*k,t=t); shoot((-3.4+.5*u,y+5.9,2.7),(-.35,y,5.0),34); lights(head(KA),.8,1,(1,.88,.62),(.6,.2,1),1.8); alight(0,p+V((0,1,0)),700*k,GD)
@@ -744,7 +744,7 @@ TP=(-15.5,-13,0); K2=(0,-11.0,0)
 def tstop(t): return min(t,S_('t5')+.35)
 @sh(S_('t5')-.3)
 def t5(t,u):   # hundreds of clocks
-    k=ss(t,S_('t5')-.25,S_('t5')+.8); ruinsky(tstop(t),'true','blue',k); pose(TM,alive(B(t=(-.14,0,0),h=(-.16,0,0),l=(2.2,.6,0),r=(1.9,.5,0),el=.2,er=.3,a=(.15,.1),b=(-.15,.1),ka=.1,kb=.1),t,TM)); put(TM,*TP,yaw=yw(TP,K2),sc=TM['sc']); say(TM,t,'t5',angry=1,wide=.5,amp=1.2); tclock(t,1,6.5); CF.set(t,(-6,-6,0),7,44,1.5,34,2.1,k,spin=1.6); S1.hang(tstop(t),(-7,-12,1),16,14,.5,1,80,3); S2.hang(tstop(t),(-7,-12,1),18,14,.42,1,70,3); kgod(tstop(t),'stand',K2,yaw=pi,silk=0); d2('grade',mode='time',k=.8*k); d2('warp',(-15,-13,6),kind='ring',r=60*ez(S_('t5')-.1,S_('t5')+.9,t),k=1-ez(S_('t5')-.1,S_('t5')+.9,t)); shoot((-7.6+.8*u,-28.5,2.0),(-13.0,-10,7.4),25); lights(head(TM),1.5,1,(.78,.9,1),(.12,.45,1),1.8)
+    k=ss(t,S_('t5')-.25,S_('t5')+.8); ruinsky(tstop(t),'true','blue',k); pose(TM,alive(B(t=(-.14,0,0),h=(-.16,0,0),l=(1.35,1.25,0),r=(1.25,1.25,0),el=.35,er=.45,a=(.15,.1),b=(-.15,.1),ka=.1,kb=.1),t,TM)); put(TM,*TP,yaw=yw(TP,K2),sc=TM['sc']); say(TM,t,'t5',angry=1,wide=.5,amp=1.2); tclock(t,1,6.5); CF.set(t,(-6,-6,0),7,44,1.5,34,2.1,k,spin=1.6); S1.hang(tstop(t),(-7,-12,1),16,14,.5,1,80,3); S2.hang(tstop(t),(-7,-12,1),18,14,.42,1,70,3); kgod(tstop(t),'stand',K2,yaw=pi,silk=0); d2('grade',mode='time',k=.8*k); d2('warp',(-15,-13,6),kind='ring',r=60*ez(S_('t5')-.1,S_('t5')+.9,t),k=1-ez(S_('t5')-.1,S_('t5')+.9,t)); dt=(V((K2[0]-TP[0],K2[1]-TP[1],0))).normalized(); st=V((-dt.y,dt.x,0)); shoot(V((TP[0],TP[1],0))+dt*12+st*(3.2-1.0*u)+V((0,0,5.6)),V((TP[0],TP[1],0))+V((0,0,7.2)),26); lights(head(TM),1.5,1,(.78,.9,1),(.12,.45,1),1.8)
 tu=S_('@turn')
 def frozen(t,cl=1): ts=S_('t5')+.35; ruinsky(ts,'blue'); cl and CF.set(ts+.1*(t-ts),(-6,-6,0),7,44,1.5,34,2.1,1,spin=1.6); S1.hang(ts,(0,-11,1),13,12,.40,1,80,2.4); S2.hang(ts,(0,-11,1),15,12,.34,1,70,2.6); d2('grade',mode='time',k=.8)
 @sh(tu-.55)
@@ -771,7 +771,7 @@ def kpath(t): return min(1,max(0,sum(max(0,min(t,b)-a)*r for a,b,r in((S_('k19')
 def kcome(t,stop=.84,**f):   # he walks. he does not hurry
     k=min(stop,kpath(t)); a,b=V(KJ),V(JP); p=a.lerp(b,k); d=(b-a).length*k; mv=kpath(t+.03)>kpath(t)+1e-5 and k<stop; ph=pi*d/2.15; walk(KA,ph,.5) if mv else pose(KA,alive('stand',t,KA)); put(KA,p.x,p.y,yaw=yw(KJ,JP)); P(KA,'head',.10,0,0); godk(t,1,1,1); face(KA,t,**{**dict(lit=1,angry=.7),**f}); return p
 @sh(si)
-def silence(t,u): jlaw(t,.3); jstand(t,B(t=(-.02,0,0),h=(-.05,0,.5*sin(t*1.7)),l=(.3,.3,0),r=(.3,.3,0),el=.7,er=.7),wide=.7,sad=.5); shoot((25,-30,8.5),(7,-17.5,6.5),22); lights((13,-20,8),1.4,1,(1,.95,.86),(1,.85,.6),1.2); PD.set([(sin(i*2.4)*20+4,cos(i*1.9)*12-8,1.2+.3*(i%5)) for i in range(24)],[2.2+.1*(i%7) for i in range(24)],[.55+.02*(i%9) for i in range(24)])
+def silence(t,u): jlaw(t,.3); jstand(t,B(t=(-.02,0,0),h=(-.05,0,.5*sin(t*1.7)),l=(.3,.3,0),r=(.3,.3,0),el=.7,er=.7),wide=.7,sad=.5); dj=(V(KJ)-V(JP)).normalized(); shoot(V(JP)+dj*15+V((-dj.y,dj.x,0))*(4.0-1.2*u)+V((0,0,3.4)),V(JP)+V((0,0,6.2)),24); lights((13,-20,8),1.4,1,(1,.95,.86),(1,.85,.6),1.2); PD.set([(sin(i*2.4)*20+4,cos(i*1.9)*12-8,1.2+.3*(i%5)) for i in range(24)],[2.2+.1*(i%7) for i in range(24)],[.55+.02*(i%9) for i in range(24)])
 @sh(S_('j8')-.3)
 def j8(t,u): jlaw(t,.4); k=ss(t,S_('j8')+1.0,S_('j8')+2.2); jstand(t,B(t=(-.03,0,.1),h=(-.03+.02*sin(t*23),0,0),l=(.9,.25,0),r=(.4,.3,0),el=1.3,er=.8,a=(.2,.08),b=(-.3,.1),ka=.1,kb=.4),wide=.9,sad=.7,open=.8*talk(t,'j8')); [s.set(t,(JP[0]+4.5+3*i,JP[1]-1.0,9+3*i),(8+6*i)*k+.05,t*(.2 if i%2 else -.15),1.2,face=yw(JP,KJ),al=.9*k) for i,s in enumerate(JS[:3])]; cu(JU,u,.30,.12,4.6,42,-.40,4.45); lights(head(JU),1.4,1,(1,.95,.85),(1,.75,.4),1.8)
 @sh(S_('k19')-.3)
@@ -825,11 +825,11 @@ def home2(t,u):   # she runs. so does he
     q=t-ho-2.95; eve(t); A,B_=V((1.55,-4.2,0)),V((.62,-5.15,0)); m=min(1,q/1.05); a=V((*DR,0)).lerp(A,m); b=V((-.6,-13.2,0)).lerp(B_,m)
     if m<1: go(MO,t,ho+2.95,ho+4.0,DR,(A.x,A.y),runs=True); go(KA,t,ho+2.95,ho+4.0,(-.6,-13.2),(B_.x,B_.y),runs=True); P(MO,'armU.L',1.3,.4); P(MO,'armU.R',1.3,.4)
     else: s=ss(q,1.05,1.35); hug=lambda sg:B(t=(.16*s,0,.05*sin(t*2)),h=(.12*s,0,.55*s*sg),l=(1.45,-.10*s,.25*s*0),r=(1.45,-.10*s,0),el=.75*s,er=.75*s,a=(.15,.05),b=(-.15,.05),ka=.15,kb=.25,z=-.04); c=(A+B_)/2; d=(A-B_).normalized(); pose(MO,hug(1)); put(MO,*(c+d*.62),yaw=yw(A,B_),sc=1.); pose(KA,hug(1)); put(KA,*(c-d*.62),yaw=yw(B_,A))
-    face(MO,t,sad=.7,smile=.8,blink=.9 if m>=1 else 0,open=.4*(m<1)); face(KA,t,smile=.9,blink=.9 if m>=1 else 0,sad=.3); d2('leaves',n=16,col=(1,.66,.24),k=.7); shoot((-6.6+1.2*u,-10.6,3.1),(1.0,-4.6+.0*u,3.7),lerp(30,30,u)); lights((1.1,-4.6,4.4),.5,-1,(1,.72,.42),(1,.6,.3),1.6); [face(r,t,smile=1) for r in(GIRL,BOY)]; [cheer(r,t+i) or put(r,x,y,r.location.z*0+hill(x,y)+.4*max(0,sin((t+i)*6.5)),yaw=yw((x,y),(1,-4.6)),sc=r['sc']) for i,(r,x,y) in enumerate(((GIRL,4.6,-7.5),(BOY,-3.0,-3.0),(ELDER,-3.8,.6),(SMITH,-5.4,-2.4)))]
+    face(MO,t,sad=.7,smile=.8,blink=.9 if m>=1 else 0,open=.4*(m<1)); face(KA,t,smile=.9,blink=.9 if m>=1 else 0,sad=.3); d2('leaves',n=16,col=(1,.66,.24),k=.7); shoot((6.4-.9*u,-10.0-.7*u,3.3),(1.0,-4.7,3.7),30); lights((1.1,-4.6,4.4),.5,-1,(1,.72,.42),(1,.6,.3),1.6); [face(r,t,smile=1) for r in(GIRL,BOY)]; [cheer(r,t+i) or put(r,x,y,r.location.z*0+hill(x,y)+.4*max(0,sin((t+i)*6.5)),yaw=yw((x,y),(1,-4.6)),sc=r['sc']) for i,(r,x,y) in enumerate(((GIRL,5.8,-3.4),(BOY,-3.0,-3.0),(ELDER,-3.8,.6),(SMITH,-5.4,-2.4)))]
 @sh(ho+5.1)
 def home3(t,u):   # ordinary evening. the old god has the sun in his hands
     eve(t); A,B_=V((1.55,-4.2,0)),V((.62,-5.15,0)); c=(A+B_)/2; d=(A-B_).normalized(); hug=B(t=(.16,0,.05*sin(t*2)),h=(.12,0,.55),l=(1.45,-.10,0),r=(1.45,-.10,0),el=.75,er=.75,a=(.15,.05),b=(-.15,.05),ka=.15,kb=.25,z=-.04); pose(MO,hug); put(MO,*(c+d*.62),yaw=yw(A,B_),sc=1.); pose(KA,hug); put(KA,*(c-d*.62),yaw=yw(B_,A)); face(MO,t,smile=1,blink=.9); face(KA,t,smile=1,blink=.9)
-    [cheer(r,t+i) or put(r,x,y,hill(x,y)+.4*max(0,sin((t+i)*6.5)),yaw=yw((x,y),(1,-4.6)),sc=r['sc']) for i,(r,x,y) in enumerate(((GIRL,4.6,-7.5),(BOY,-3.0,-3.0),(ELDER,-3.8,.6),(SMITH,-5.4,-2.4),(WASHER,4.4,-1.5),(FARMER,-2.4,3.5),(CARRIER,2.4,4.5),(HUNTER,-1.0,6.5)))]; birds(t,(-6,40,40),20); e=u*u*(3-2*u); d2('glow',(-14,150,64),r=40,k=.55*ss(u,.2,.8),col=(1,.74,.36)); d2('rays',(-14,170,72),k=.6*ss(u,.2,.8),col=(1,.76,.40)); d2('leaves',n=14,col=(1,.66,.24),k=.6); shoot(V((-1.6,-16,5.2)).lerp(V((-1.5,-33,17)),e),V((1,-4,4.4)).lerp(V((-5,60,28)),e),lerp(29,26,e)); d2('fade',k=ss(t,END-1.0,END-.12))
+    [cheer(r,t+i) or put(r,x,y,hill(x,y)+.4*max(0,sin((t+i)*6.5)),yaw=yw((x,y),(1,-4.6)),sc=r['sc']) for i,(r,x,y) in enumerate(((GIRL,5.8,-3.4),(BOY,-3.0,-3.0),(ELDER,-3.8,.6),(SMITH,-5.4,-2.4),(WASHER,4.4,-1.5),(FARMER,-2.4,3.5),(CARRIER,2.4,4.5),(HUNTER,-1.0,6.5)))]; birds(t,(-6,40,40),20); e=u*u*(3-2*u); d2('glow',(-14,150,64),r=40,k=.55*ss(u,.2,.8),col=(1,.74,.36)); d2('rays',(-14,170,72),k=.6*ss(u,.2,.8),col=(1,.76,.40)); d2('leaves',n=14,col=(1,.66,.24),k=.6); shoot(V((-1.6,-16,5.2)).lerp(V((-1.5,-33,17)),e),V((1,-4,4.4)).lerp(V((-5,60,28)),e),lerp(29,26,e)); d2('fade',k=ss(t,END-1.0,END-.12))
 # ================================================================
 SH.sort(key=lambda s:s[0]); SH[0]=(0.,SH[0][1])
 for a,k in((bl+.42,.25),(f1+.55,.3),(f1+1.12,.6),(f2+1.50,.5),(f2+3.36,.5),(f2+4.02,.6),(f2+4.98,.5),(f2+5.34,1.),(f2+5.78,.4),(pn+1.24,.9),(aw+2.5,.5),(f3+2.72,.6),(f3+4.98,.8),(f3+5.82,.4),(f3+6.24,.4),(f3+6.66,.4),(f3+7.34,.6),(f3+7.72,1.),(de+1.12,.8),(de+1.84,.7),(de+2.55,.7),(de+3.32,1.),(f4+.86,.9),(f4+1.90,.6),(f4+2.94,.7),(mg+1.02,1.2),(tb+1.0,1.1),(au+.2,.8),(wf+2.0,1.),(wf+3.58,.8),(wf+4.42,.8),(df+.42,.6),(df+4.62,.9),(tf+.98,.5),(tf+2.30,.8),(tf+3.02,.8),(S_('j10')+.8,.3),(kk+.62,.8),*[(pn+1.98+a+.02,.22) for a in(.12,.62,1.12)],(su+.45,.35),(be+.42,.7)): BEATS.append((a,k))

@@ -5,7 +5,7 @@ from script import L
 from scipy.signal import fftconvolve
 W=os.environ.get('WORK','.'); SR=44100; D=os.path.dirname(os.path.abspath(__file__))+'/takes/'
 # pitch, tempo, loudness, extra
-FX=dict(kael=(1,1.04,1.0,''),mother=(1,1.05,.95,''),ann=(.80,1.12,1.05,'dark'),war=(.90,1.10,1.05,'dark'),dest=(.97,1.08,1.0,''),time=(.97,1.18,1.0,'ghost'),judge=(.94,1.14,1.05,'dark'),champ=(.86,1.20,1.0,'dark'),father=(.97,1.09,1.0,''),man=(1,1.05,1,''),girl=(1,1.05,1,''))
+FX=dict(kael=(1,1.04,1.0,''),mother=(1,1.05,.95,''),ann=(.89,1.0,1.05,'dark'),war=(.90,1.10,1.05,'dark'),dest=(.97,1.08,1.0,''),time=(.97,1.18,1.0,'ghost'),judge=(.94,1.14,1.05,'dark'),champ=(.86,1.20,1.0,'dark'),father=(.97,1.09,1.0,''),man=(1,1.05,1,''),girl=(1,1.05,1,''))
 def room(y,sec,wet,seed=1,lp=4000):   # a space: noise that dies away
     n=int(SR*sec*1.6); r=np.random.default_rng(seed); i=r.normal(size=n)*np.exp(-np.arange(n)/SR*6.9/sec); k=np.exp(-np.arange(200)/SR*lp*2); i=fftconvolve(i,k/k.sum())[:n]; i[:int(.012*SR)]*=.2; i/=np.sqrt((i**2).sum()); w=fftconvolve(y,i); w[:len(y)]+=0; o=w*wet; o[:len(y)]+=y; return o
 def take(k,who):
@@ -14,7 +14,7 @@ def take(k,who):
     if x=='dark': af+=',asplit[a][b];[b]rubberband=pitch=.5,lowpass=700,volume=.5[c];[a][c]amix=2:normalize=0,bass=g=3:f=130'
     if x=='ghost': af+=',asplit[a][b];[b]rubberband=pitch=1.5,highpass=900,adelay=60,volume=.13[c];[a][c]amix=2:normalize=0'
     y=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-i',D+k+'.mp3','-filter_complex',af,'-ar',str(SR),'-ac','1','-f','f32le','-'],capture_output=True,check=True).stdout,np.float32).astype(float)
-    e=np.convolve(abs(y),np.ones(900)/900,'same'); q=np.nonzero(e>.045*e.max())[0]; y=y[max(0,q[0]-1500):q[-1]+3500].copy(); y[:700]*=np.linspace(0,1,700); y[-2500:]*=np.linspace(1,0,2500)
+    e=np.convolve(abs(y),np.ones(900)/900,'same'); q=np.nonzero(e>.022*e.max())[0]; y=y[max(0,q[0]-3000):q[-1]+3500].copy(); y[:700]*=np.linspace(0,1,700); y[-2500:]*=np.linspace(1,0,2500)
     # a pause inside a line stays, but never longer than .55 s
     e=np.convolve(abs(y),np.ones(1200)/1200,'same')<.035*e.max(); out=[]; i=0
     while i<len(y):
@@ -24,7 +24,8 @@ def take(k,who):
     y=np.concatenate(out); return y*.12*vol/np.sqrt((y[abs(y)>.05*abs(y).max()]**2).mean())
 def space(id):   # where are we? room, sky, arena, the dark
     i=[l[0] for l in L].index; n=i(id)
-    if id in('a1','a2','a3','a4'): return 3.6,.55
+    if id in('a1','a2'): return 3.4,.40
+    if id in('a3','a4'): return 3.0,.28
     if id=='m7': return 2.6,.60
     if n<i('@tremble'): return .35,.05
     if n<i('@transit'): return .8,.06
