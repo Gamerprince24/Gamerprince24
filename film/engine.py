@@ -204,8 +204,8 @@ def birds(t):
     p=[]
     for i in range(9): c=np.array([-26+t*9+i*2.3-(i%3)*3,26+(i%4)*5,31+(i*1.7)%6+sin(t+i)]); f=.75*sin(t*13+i*1.9); p.append([c+(-1.1,0,f),c,c+(1.1,0,f)])
     BIRD.set(p,np.tile([.05,.28,.05],(9,1)))
-def leaves(t,x,y,r=12,wind=2.2):
-    u=LEAF.u; f=(u[:,0]+t*.13*(.6+u[:,1]))%1; LEAF.set(np.stack([x+((u[:,2]*2*r+t*wind*(.6+u[:,3]))%(2*r))-r,y+(u[:,4]-.5)*2*r,9*(1-f)+.4*np.sin(t*3+u[:,5]*9)],1),np.stack([np.full(46,.13),np.full(46,.05),np.full(46,.09)],1),t*3*(u[:,5]-.5)*3)
+def leaves(t,x,y,r=12,wind=2.2,clear=0):   # clear: none this close to the lens, call after the camera is set
+    u=LEAF.u; f=(u[:,0]+t*.13*(.6+u[:,1]))%1; p=np.stack([x+((u[:,2]*2*r+t*wind*(.6+u[:,3]))%(2*r))-r,y+(u[:,4]-.5)*2*r,9*(1-f)+.4*np.sin(t*3+u[:,5]*9)],1); LEAF.set(p,np.tile([.13,.05,.09],(46,1))*(np.linalg.norm(p-np.array(cam.location),axis=1)>clear)[:,None],t*3*(u[:,5]-.5)*3)
 def fog(t,x=0,y=4,r=17,k=1):
     u=FOG.u; a=u[:,2]*2*pi+t*.09; R=r*np.sqrt(.12+.88*u[:,4]); FOG.set(np.stack([x+np.cos(a)*R,y+np.sin(a)*R,.5+.5*u[:,1]],1),np.stack([2.6+2.4*u[:,3],2.6+2.4*u[:,3],.8+.5*u[:,5]],1)*k)
 HALO=Ribbon('HaloRings',4,49,glow('halo',WHT,9)); BEAM=Ribbon('SkyBeam',3,2,glow('beam',(1,.92,.78),5,None,.5))
