@@ -232,8 +232,8 @@ def clear_lens(i):   # rubble that would sit on the lens at any moment of this s
                     for s,r in((0,3.5),(4,3.8),(8,4.2),(12,4.6)):
                         p=q@(m.translation+f*s); e=V([max(l-x,0,x-h) for l,x,h in zip(lo,p,hi)]); e.length<r and CLR[i].add(o)
     return CLR[i]
-R=SC.render; R.engine='BLENDER_EEVEE'; SC.eevee.taa_render_samples=int(os.environ.get('SAMPLES',3)); SC.eevee.shadow_resolution_scale=.5; SC.eevee.shadow_step_count=2; SC.eevee.shadow_ray_count=1; wd.probe_resolution='128'
-SC.view_settings.view_transform='AgX'; SC.view_settings.look='AgX - Punchy'; R.fps=FPS; R.resolution_x,R.resolution_y=1080,1920; R.image_settings.file_format='JPEG'; R.image_settings.quality=95
+R=SC.render; R.engine='BLENDER_EEVEE'; SC.eevee.taa_render_samples=int(os.environ.get('SAMPLES',3)); SC.eevee.shadow_resolution_scale=.5; SC.eevee.shadow_step_count=2; SC.eevee.shadow_ray_count=1; SC.world.use_sun_shadow=False; wd.probe_resolution='128'
+SC.view_settings.view_transform='AgX'; SC.view_settings.look='AgX - Punchy'; R.fps=FPS; R.resolution_x,R.resolution_y=1080,1920; R.image_settings.file_format='JPEG'; R.image_settings.quality=92
 INKM=None
 def ink(path):   # the same instant with only the bodies in it, lit from one side: raw material for the drawn impact frames
     global INKM

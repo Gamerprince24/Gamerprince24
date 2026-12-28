@@ -160,9 +160,9 @@ def src(t):   # a blow hangs in the air for five frames, then time catches up
 def frame(f):
     t=f/FPS
     if CUT<=t<HOME: return card(t,f)
-    s=int(round(src(t)*FPS)); s=s if os.path.exists(f'{D}/{s:05d}.jpg') else f; im=cv2.imread(f'{D}/{s:05d}.jpg'); shot,L=json.load(open(f'{D}/{s:05d}.json')); im=cv2.resize(im,(X,Y),interpolation=cv2.INTER_LANCZOS4) if im.shape[0]!=Y else im; p=draw(L,t,f)
+    s=int(round(src(t)*FPS)); s=s if os.path.exists(f'{D}/{s:05d}.jpg') else f; im=cv2.imread(f'{D}/{s:05d}.jpg'); shot,L=json.load(open(f'{D}/{s:05d}.json')); im=cv2.resize(im,(X,Y),interpolation=cv2.INTER_AREA if im.shape[0]>Y else cv2.INTER_LANCZOS4) if im.shape[0]!=Y else im; p=draw(L,t,f)
     if f in INK and os.path.exists(f'{D}/{f:05d}.png'):
-        st,j=INK[f]; ink=cv2.imread(f'{D}/{f:05d}.png',cv2.IMREAD_UNCHANGED); ink=cv2.resize(ink,(X,Y),interpolation=cv2.INTER_CUBIC) if ink.shape[0]!=Y else ink; return (impact(im,ink,st,j,p.hit or (X/2,Y*.42),f)*255+.5).astype(np.uint8)
+        st,j=INK[f]; ink=cv2.imread(f'{D}/{f:05d}.png',cv2.IMREAD_UNCHANGED); ink=cv2.resize(ink,(X,Y),interpolation=cv2.INTER_AREA if ink.shape[0]>Y else cv2.INTER_CUBIC) if ink.shape[0]!=Y else ink; return (impact(im,ink,st,j,p.hit or (X/2,Y*.42),f)*255+.5).astype(np.uint8)
     if p.bend: im=cv2.remap(im,xx+up(p.dx),yy+up(p.dy),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     g=im.astype(np.float32)/255
     if p.dark is not None: d=p.dark.astype(np.float32)[...,None]/255; g=g*(1-d*.88)+np.roll(d,-3,0)*(1-d)*.10
