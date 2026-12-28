@@ -25,7 +25,7 @@ def bits(im,al,t,n,col,k,kind):   # what the wind carries past the lens
         if kind=='ember': x=((r.random()+.10*sin(t*.9+i))%1)*X; y=(1.06-ph*1.12)*Y; a=.5+.5*sin(t*7+i*2.1); cv2.circle(im,(int(x*16),int(y*16)),int((z*.55+1.2)*16),bgr(col,.55+.45*a),-1,cv2.LINE_AA,4); continue
         x=(-.12+1.24*ph)*X; y=((r.random()*1.1-.05)+.10*sin(w*.7)+(.16 if kind=='leaf' else .30)*ph)*Y; a=w*.9; f=abs(sin(w*1.3))*.8+.2; s=np.linspace(0,pi,7); p=np.concatenate([np.stack([np.cos(s)*z,np.sin(s)*z*.42*f],1),np.stack([-np.cos(s[1:-1])*z,-np.sin(s[1:-1])*z*.42*f],1)]); c_,s_=cos(a),sin(a); p=p@np.array([[c_,s_],[-s_,c_]])+(x,y); v=.62+.38*r.random(); poly(im,p,bgr(col,v)); poly(al,p,.92*255)
 class Pen:
-    def __init__(s): s.P=np.zeros((Y,X,3),np.uint8); s.used=False; s.soft=np.zeros((QY,QX,3),np.float32); s.dx=np.zeros((QY,QX),np.float32); s.dy=s.dx.copy(); s.bend=False; s.dark=None; s.over=None; s.al=None; s.rad=[]; s.whip=None; s.fade=0; s.flash=[]; s.vig=0; s.modes=[]; s.hit=None
+    def __init__(s): s.P=np.zeros((Y,X,3),np.uint8); s.used=False; s.soft=np.zeros((QY,QX,3),np.float32); s.dx=np.zeros((QY,QX),np.float32); s.dy=s.dx.copy(); s.bend=False; s.over=None; s.al=None; s.rad=[]; s.whip=None; s.fade=0; s.flash=[]; s.vig=0; s.modes=[]; s.hit=None
     def light(s,c,r,col,k,p=2.): d=np.hypot(qx-c[0],qy-c[1])/max(1.,r); s.soft+=(np.clip(1-d,0,1)**p*k)[...,None]*np.array(col[::-1],np.float32)
 def draw(L,t,f):
     p=Pen()
@@ -77,11 +77,6 @@ def draw(L,t,f):
             else:
                 if p.over is None: p.over=np.zeros((Y,X,3),np.uint8); p.al=np.zeros((Y,X),np.uint8)
                 bits(p.over,p.al,t,a['n'],col,k,'leaf' if kind=='leaves' else 'petal')
-        elif kind=='crack':
-            n=a['arms']; m=len(pt)//n; p.dark=np.zeros((Y,X),np.uint8) if p.dark is None else p.dark; w=a['w']*u*.5
-            for i in range(n):
-                q=np.array(pt[i*m:(i+1)*m]); s=np.linspace(0,1,14); l=np.stack([np.interp(s*(m-1),np.arange(m),q[:,j]) for j in(0,1)],1); g=np.random.default_rng(i*7+1); L_=np.hypot(*(l[-1]-l[0])); l[1:]+=g.uniform(-1,1,(13,2))*L_*.030*np.array([1,.45]); stroke(p.dark,l,w*np.linspace(1,.05,14)+.4,int(235*min(1,k)))
-                for j in(4,8): e=l[j]+(l[j+2]-l[j])*2.2+g.uniform(-.14,.14,2)*L_*np.array([1,.5]); stroke(p.dark,jag(l[j],e,.12,i*31+j,7),w*.5*np.linspace(1,.05,7)+.3,int(215*min(1,k)))
         elif kind=='crackring':
             g=np.random.default_rng(a.get('seed',0)+4); p.used=True
             for _ in range(int(3+5*min(1,k))): an=g.uniform(0,2*pi); o=np.array(c)+g.uniform(-.3,.3,2)*r; e=o+np.array([cos(an),sin(an)])*r*g.uniform(.5,1.1)*min(1,k*1.2); stroke(p.P,jag(o,e,.16,int(g.integers(9999)),8),np.linspace(1,.15,8)*max(1.,r*.018),bgr(col))
@@ -165,7 +160,6 @@ def frame(f):
         st,j=INK[f]; ink=cv2.imread(f'{D}/{f:05d}.png',cv2.IMREAD_UNCHANGED); ink=cv2.resize(ink,(X,Y),interpolation=cv2.INTER_AREA if ink.shape[0]>Y else cv2.INTER_CUBIC) if ink.shape[0]!=Y else ink; return (impact(im,ink,st,j,p.hit or (X/2,Y*.42),f)*255+.5).astype(np.uint8)
     if p.bend: im=cv2.remap(im,xx+up(p.dx),yy+up(p.dy),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     g=im.astype(np.float32)/255
-    if p.dark is not None: d=p.dark.astype(np.float32)[...,None]/255; g=g*(1-d*.88)+np.roll(d,-3,0)*(1-d)*.10
     if p.over is not None: a=cv2.GaussianBlur(p.al,(0,0),1.1).astype(np.float32)[...,None]/255; lum=float(np.clip(g.mean()*2.4,.35,1.1)); g=g*(1-a)+cv2.GaussianBlur(p.over,(0,0),1.1).astype(np.float32)/255*lum*a
     k=sum(q for _,q in p.rad)
     if k>.02:
