@@ -199,7 +199,7 @@ def arena():
             n=max(10,int(q*1.15)) if m is not g else 60; z=0 if m is not g else .02
             for i in range(n): a,b=2*pi*i/n+(.0 if m is g else .012*8/q),2*pi*(i+1)/n-(.0 if m is g else .012*8/q); k=3; vs=[(cos(a+(b-a)*j/k)*e,sin(a+(b-a)*j/k)*e,z-(.0 if m is g else r.choice((0,0,.015,.03)) if j==0 and 0 else 0)) for e in(q0+.05,q-.05) for j in range(k+1)]; M.add(vs,[[j,j+1,k+2+j,k+1+j] for j in range(k)],m,'x')
             q0=q
-    M=C.Mesh(); M.cyl((0,0,-.12),42,.12,mat('a_seam',(.10,.07,.05),.9),'x',n=80); disc(M,9.0,42); put(M,'Floor','floor'); M=C.Mesh(); disc(M,0,9.0); put(M,'FloorMid','floormid')
+    M=C.Mesh(); lathe(M,(0,0,0),[(8.0,-.06),(42,-.06)],mat('a_seam',(.10,.07,.05),.9),80); disc(M,9.0,42); put(M,'Floor','floor'); M=C.Mesh(); M.cyl((0,0,-.12),9.2,.12,mat('a_seam',(.10,.07,.05),.9),'x',n=64); disc(M,0,9.0); put(M,'FloorMid','floormid')
     def dec(): 
         x,y,z=_attr('uv'); m=X.nt.nodes.new('ShaderNodeTexImage'); m.image=bpy.data.images.load(W+'/signs/call.png'); m.image.colorspace_settings.name='Non-Color'; X.link(_v(x,z,0),m.inputs[0]); a=X(m.outputs[0]); return a.step(.25,.6),_rgb('col',(.62,.36,.08)),_val('e',.9)
     m=energy('a_inlay',dec); M=C.Mesh(); M.add([(-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0)],[[0,1,2,3]],m,'x'); o=put(M,'Inlay','floormid',(0,0,.04),0,8.4); attr(o,'uv',[(0,0,0),(1,0,0),(1,0,1),(0,0,1)]); MV['inlay']=m

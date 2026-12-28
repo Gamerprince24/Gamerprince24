@@ -62,7 +62,10 @@ def foot(r,s='R'): return at(r,'legL.'+s,((-1 if s=='R' else 1)*.5,-.3,.1))
 def head(r): return at(r,'head',(0,0,4.72))
 def chest(r): return at(r,'torso',(0,-.6,3.2))
 def cu(r,u,a0,a1,d,lens=50,dz=0,tz=4.55,ox=0,dof=False,d1=None,**k):   # a portrait: a0->a1 angle off his nose, moving sideways, never a zoom
-    y=r.rotation_euler.z; e=u*u*(3-2*u)*.5+u*.5; a=y+lerp(a0,a1,e); s=r.scale[0]; c=V((r.location.x,r.location.y,r.location.z+tz*s)); q=lerp(d,d1 or d,e)*s; sd=V((cos(a),sin(a),0)); p=c+V((sin(a)*q,-cos(a)*q,dz*s)); shoot(p,c+sd*ox*s,lens,dof=c if dof else None,**k)
+    y=r.rotation_euler.z; e=u*u*(3-2*u)*.5+u*.5; a=y+lerp(a0,a1,e); s=r.scale[0]; c=V((r.location.x,r.location.y,r.location.z+tz*s)); q=lerp(d,d1 or d,e)*s*1.28; lens*=.78; sd=V((cos(a),sin(a),0)); p=c+V((sin(a)*q,-cos(a)*q,dz*s)); shoot(p,c+sd*ox*s,lens,dof=c if dof else None,**k)
+    n=c-p; L=n.length; n/=L
+    for o in CASTL:   # a portrait is for one: whoever stands between him and the lens steps out of it
+        if o is not r and o.name[:5]!='ghost': w=V((o.location.x,o.location.y,o.location.z+3.6*o.scale[0]))-p; f=w@n; (-3<f<L*.86 and (w-n*f).length<2.3*o.scale[0]) and [setattr(x,'hide_render',True) for x in o.children]
 # ---- what the pen adds
 def two(t,t0,fps=24): return int((t-t0)*fps)
 HT={}   # name -> (time, style): the blows that get drawn impact frames

@@ -83,7 +83,7 @@ def shoot(p,t,lens,dof=None,fst=2.4,roll=0,hand=1):   # somebody holds this came
     if dof is not None: cam.data.dof.focus_distance=(V(dof)-V(p)).length; cam.data.dof.aperture_fstop=fst
 def dol(u,p0,p1,t0,t1,lens,lens1=None,**k): e=u*u*(3-2*u)*.6+u*.4; shoot(V(p0).lerp(V(p1),e),V(t0).lerp(V(t1),e),lerp(lens,lens1 or lens,e),**k)
 def orb(u,c,r,a0,a1,z0,z1,lens,r1=None,tz=None,**k): e=u*u*(3-2*u)*.5+u*.5; a=lerp(a0,a1,e); q=lerp(r,r1 or r,e); shoot((c[0]+sin(a)*q,c[1]-cos(a)*q,lerp(z0,z1,e)),(c[0],c[1],tz if tz is not None else c[2]),lens,**k)
-def key(p,t,e,col=(1,.85,.68)): aim(KEY,p,t); KEY.data.energy=e; KEY.data.color=col
+def key(p,t,e,col=(1,.85,.68)): KEY.data.specular_factor=1; aim(KEY,p,t); KEY.data.energy=e; KEY.data.color=col
 def rim(p,t,e,col=(.45,.6,1)): aim(RIM,p,t); RIM.data.energy=e; RIM.data.color=col
 def alight(i,p,e,c): AL[i].location=p; AL[i].data.energy=e; AL[i].data.color=c
 def sun(d,e,c): SUN.rotation_euler=d; SUN.data.energy=e; SUN.data.color=c
@@ -103,14 +103,14 @@ class Aura:   # flames of light round a body: one surface, eaten away by noise t
     def __init__(s,name,col,core=(1,1,1),e=1.7,r=1.9,h=8.6):
         u,v,f=grid(49,30); a=u*2*pi; q=(np.interp(v,[0,.06,.22,.5,.8,1],[1.25,1.32,1.06,.92,.55,.10]))*r; M=C.Mesh()
         def fn():
-            x,y,z=_attr('uv'); t=_val('t'); w=_noise(_v(x*1.5,y*1.5,z*2.2-t*1.9),1.25,3,.5)+(_noise(_v(x*3.1,y*3.1,z*3.4-t*3.4),1.6,1)-.5)*.35; k=w-(z*.62+.16)+(_val('k',1.)-1)*.8+(1-(z*9)).op('MAXIMUM',0)*.1; fc=_facing(.35); al=k.step(.0,.035)*(.10+.9*fc.step(.25,.8)); c,e_=toon(col,core,k); return al*_val('al',.85),c,e_
+            x,y,z=_attr('uv'); t=_val('t'); w=_noise(_v(x*1.5,y*1.5,z*2.2-t*1.9),1.25,3,.5)+(_noise(_v(x*3.1,y*3.1,z*3.4-t*3.4),1.6,1)-.5)*.35; k=(w-.5)*1.5+.36-z*.72+(_val('k',1.)-1)*.8-(1-(z*7)).op('MAXIMUM',0)*.55; fc=_facing(.35); al=k.step(.0,.035)*(.03+.97*fc.step(.35,.9)); c,e_=toon(col,core,k); return al*_val('al',.85),c,e_
         s.m=energy(name,fn); M.add(np.stack([np.cos(a)*q,np.sin(a)*q*.85,v*h],1).tolist(),f,s.m,'x',True); s.o=fxo(M,name); attr(s.o,'uv',np.stack([np.cos(a),np.sin(a),v],1))
     def set(s,t,p,sc=1,k=1,al=.85,h=1): s.o.location=p; s.o.scale=(sc,sc,sc*h); s.o.hide_render=k<=.02; setm(s.m,t=t,k=k,al=al)
 class Tongues:   # licking fire: strips that face the lens, each a flame painted in three flat colours
     def __init__(s,name,n,cols,e=1.9):
         s.n=n; nu,nv=5,9; u,v,f=grid(nu,nv); s.uv=(u,v); M=C.Mesh(); q=np.random.default_rng(len(name)+n); s.r=q.random((n,6))
         def fn():
-            x,y,z=_attr('uv'); t=_val('t'); w=_noise(_v(x*.9+z*7.3,y*1.25-t*2.3+z*3.1,z*11),2.1,2,.4); b=1-(x*(1.02+.0*y)).abs()**1.7; sh=b*(1-y**1.5)+.10; k=sh+(w-.5)*(.55+1.5*y)-.24; c=_mixc(k.step(.20,.25),_rgb('rim',cols[0]),_rgb('col',cols[1])); c=_mixc(k.step(.46,.52),c,_rgb('core',cols[2])); return k.step(.0,.03)*_val('al',.95),c,(k.step(.3,.6)*.9+.8)*_val('e',e)
+            x,y,z=_attr('uv'); t=_val('t'); w=_noise(_v(x*.9+z*7.3,y*1.25-t*2.3+z*3.1,z*11),2.1,2,.4); b=1-(x*(1.02+.0*y)).abs()**1.7; sh=(b*(1-y**1.5)+.10)*(y*7).op('MINIMUM',1); k=sh+(w-.5)*(.55+1.5*y)-.24; c=_mixc(k.step(.20,.25),_rgb('rim',cols[0]),_rgb('col',cols[1])); c=_mixc(k.step(.46,.52),c,_rgb('core',cols[2])); return k.step(.0,.03)*_val('al',.95),c,(k.step(.3,.6)*.9+.8)*_val('e',e)
         s.m=energy(name,fn)
         for i in range(n): M.add([(0,0,0)]*len(u),f,s.m,'x',True)
         s.o=fxo(M,name); attr(s.o,'uv',np.stack([np.tile(u*2-1,n),np.tile(v,n),np.repeat(s.r[:,0],len(u))],1))
@@ -119,11 +119,11 @@ class Tongues:   # licking fire: strips that face the lens, each a flame painted
         sway=np.sin(t*7+s.r[:n,1]*20)[:,None]*v[None]**2*.35; b=p[:,None]+sd[:,None]*((u*2-1)[None]*w[:,None]*1.5+sway*w[:,None])[...,None]+np.asarray(up)[None,None]*(v[None]*h[:,None])[...,None]*np.ones(3); 
         o=np.zeros((s.n,len(u),3)); o[:n]=b; s.o.data.vertices.foreach_set('co',o.ravel().astype(np.float32)); s.o.data.update(); s.o.hide_render=False; setm(s.m,t=t,al=al)
     def body(s,t,p,r,h,k=1,n=None):   # a man on fire
-        n=n or s.n; q=s.r[:n]; f=(q[:,2]+t*(.55+.5*q[:,3]))%1; a=q[:,4]*2*pi+t*.3; R=r*(1.05-.55*f); s.set(t,np.stack([p[0]+np.cos(a)*R,p[1]+np.sin(a)*R*.8,p[2]+f*h*.72-.2],1),h*(.26+.26*q[:,5])*np.sin(np.pi*np.clip(f*.9+.1,0,1))*k,r*.42*np.sin(np.pi*np.clip(f*.85+.15,0,1))*k)
+        n=n or s.n; q=s.r[:n]; f=(q[:,2]+t*(.55+.5*q[:,3]))%1; a=q[:,4]*2*pi+t*.3; R=r*(1.05-.55*f); e=np.array(cam.location)-np.array(p); e=np.clip(np.cos(a-math.atan2(e[1],e[0]))*1.6,0,1); k=k*(1-.62*e*(f>.12)); f=f*(1-.55*e); s.set(t,np.stack([p[0]+np.cos(a)*R,p[1]+np.sin(a)*R*.8,p[2]+f*h*.72-.2],1),h*(.26+.26*q[:,5])*np.sin(np.pi*np.clip(f*.9+.1,0,1))*k,r*.42*np.sin(np.pi*np.clip(f*.85+.15,0,1))*k)
 class Puffs:   # painted smoke: three flat greys, holes open in it as it dies
     def __init__(s,name,n,cols=((.16,.14,.20),(.42,.38,.46),(.86,.82,.86)),e=1.0):
         import bmesh; b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=3,radius=1); r=np.random.default_rng(n); s.n=n; s.r=r.random((n,8)); v=np.array([q.co for q in b.verts]); f=[[q.index for q in g.verts] for g in b.faces]; b.free(); M=C.Mesh(); B=[]
-        for i in range(n): d=r.normal(size=(6,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); w=.72+.42*np.max(np.clip(v@d.T-.35,0,1),1); B.append(v*w[:,None])
+        for i in range(n): d=r.normal(size=(6,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); w=.62+.62*np.max(np.clip(v@d.T-.45,0,1),1); B.append(v*w[:,None])
         s.b=np.array(B)
         def fn():
             x,y,z=_attr('age'); g=X.nt.nodes.new('ShaderNodeNewGeometry'); q=X.nt.nodes.new('ShaderNodeVectorMath'); q.operation='DOT_PRODUCT'; X.nt.links.new(g.outputs['Normal'],q.inputs[0]); q.inputs[1].default_value=(-.45,-.45,.77); d=X(q.outputs['Value']); p=X.nt.nodes.new('ShaderNodeAttribute'); p.attribute_name='rest'; w=_noise(X(p.outputs['Vector']),1.7,3,.6); d=d+(w-.5)*.9
@@ -132,7 +132,7 @@ class Puffs:   # painted smoke: three flat greys, holes open in it as it dies
         for i in range(n): M.add(B[i],f,s.m,'x',True)
         s.o=fxo(M,name); k=len(v); s.k=k; attr(s.o,'rest',(s.b+s.r[:,None,:3]*9).reshape(-1,3)); s.a=attr(s.o,'age',np.zeros((n*k,3)))
     def set(s,p,size,age,cols=None):
-        p=np.asarray(p,float); n=len(p); size=np.asarray(size,float)*(np.linalg.norm(p-np.array(cam.location),axis=1)>np.asarray(size)*1.3+1); o=np.zeros((s.n,s.k,3)); o[:n]=s.b[:n]*size[:,None,None]+p[:,None]; s.o.data.vertices.foreach_set('co',o.ravel().astype(np.float32)); g=np.zeros((s.n,s.k,3),np.float32); g[:n,:,0]=np.clip(np.asarray(age),0,1)[:,None]; s.o.data.attributes['age'].data.foreach_set('vector',g.ravel()); s.o.data.update(); s.o.hide_render=False
+        p=np.asarray(p,float); n=len(p); L=np.linalg.norm(p-np.array(cam.location),axis=1); size=np.minimum(np.asarray(size,float),.095*L)*np.clip((L-2)/2,0,1); o=np.zeros((s.n,s.k,3)); o[:n]=s.b[:n]*size[:,None,None]+p[:,None]; s.o.data.vertices.foreach_set('co',o.ravel().astype(np.float32)); g=np.zeros((s.n,s.k,3),np.float32); g[:n,:,0]=np.clip(np.asarray(age),0,1)[:,None]; s.o.data.attributes['age'].data.foreach_set('vector',g.ravel()); s.o.data.update(); s.o.hide_render=False
         if cols: setm(s.m,rim=cols[0],col=cols[1],core=cols[2])
     def blast(s,t,t0,p,r=6,life=1.4,up=.5,n=None,k=1,cols=None):   # thrown out from a point along the ground
         q=t-t0; n=n or s.n
@@ -178,8 +178,10 @@ def _ring(x,y,z,t): w=_noise(_v(x*5,y*5,z*1.1-t),2.0,3); k=(1-((z-.80)/.20).abs(
 def _dome(x,y,z,t): w=_noise(_v(x*2,y*2,z*2.6-t*.8),2.2,3,.8); f=_facing(.4); k=f*.9+(w-.62)*.8-.16; return k.step(0,.06)*.95,k
 def _orb(x,y,z,t): a=_noise(_v(x*1.6+t*.7,y*1.6-t*.5,z*4+t*1.6),1.7,3,1.6); k=(1-_facing(.5))*.62+(a-.5)*.95-.05; return k.step(0,.05),k
 class Solid:
-    def __init__(s,name,geo,col,core=(1,1,1),e=1.7): s.o,s.m=solid(name,geo,col,dict(tube=_beam,ring=_ring,dome=_dome,orb=_orb)[geo],e,core)
-    def set(s,t,p,sc,al=1,rot=None): s.o.hide_render=al<=.01; s.o.location=p; s.o.scale=sc if hasattr(sc,'__len__') else (sc,)*3; s.o.rotation_euler=rot or (0,0,0); setm(s.m,t=t,al=al)
+    def __init__(s,name,geo,col,core=(1,1,1),e=1.7): s.geo=geo; s.o,s.m=solid(name,geo,col,dict(tube=_beam,ring=_ring,dome=_dome,orb=_orb)[geo],e,core)
+    def set(s,t,p,sc,al=1,rot=None):
+        if s.geo in('dome','ring') and rot is None: L=(V(p)-cam.location).length; al=al*float(1-ss((sc if not hasattr(sc,'__len__') else sc[0]),.62*L,.92*L))   # fades before it washes over the lens
+        s.o.hide_render=al<=.01; s.o.location=p; s.o.scale=sc if hasattr(sc,'__len__') else (sc,)*3; s.o.rotation_euler=rot or (0,0,0); setm(s.m,t=t,al=al)
 def shock(R_,t,t0,p,r=18,life=.7,rot=None,al=1):   # one ring of pressure
     q=(t-t0)/life
     if 0<=q<1: z=max(.3,r*(1-(1-q)**2.6)); R_.set(t-t0,p,(z,z,z*.6),al*(1-q)**.8,rot)
@@ -211,12 +213,25 @@ def state(t):
     for r in CASTL: r.location=(0,-900,0); r.scale=(1,1,1); r.rotation_euler=(0,0,0); [setattr(c,'hide_render',True) for c in r.children]
     for o in LAMPS: o.data.energy=0
     SC.view_settings.exposure=.25
+    clr=clear_lens(i)
     for _ in 0,1: D2.clear(); SHOTS[i][1](t,(t-TS[i])/(TS[i+1]-TS[i])); bpy.context.view_layer.update()   # twice: strips read the camera and the bodies this same call moves
+    for o in clr: o.hide_render=True
     HOOK[0] and HOOK[0](t); bpy.context.view_layer.update(); out=[]
     for k,pts,a in D2:
         q=[world_to_camera_view(SC,cam,V(p)) for p in pts]
         if all(p.z>.2 for p in q): f=cam.data.lens/36*1920/max(.5,q[0].z) if q else 1; out.append([k,[(round(p.x*1080,1),round((1-p.y)*1920,1)) for p in q],round(f,2),a])   # f: pixels per unit at that depth
     return i,out
+CLR={}
+def clear_lens(i):   # rubble that would sit on the lens at any moment of this shot stays out of the whole shot
+    if i not in CLR:
+        a,b=TS[i],TS[i+1]; CLR[i]=set(); P_=[(o,o.matrix_world.inverted(),[V(c) for c in(o.bound_box[0],o.bound_box[6])]) for o in SC.objects if o.name.startswith('PillarFallen')]
+        for u in(.02,.35,.7,.98):
+            SHOTS[i][1](a+(b-a)*u,u); bpy.context.view_layer.update(); m=cam.matrix_world; f=(m.to_3x3()@V((0,0,-1))).normalized()
+            for o,q,(lo,hi) in P_:
+                if o not in CLR[i]:
+                    for s,r in((0,3.5),(4,3.8),(8,4.2),(12,4.6)):
+                        p=q@(m.translation+f*s); e=V([max(l-x,0,x-h) for l,x,h in zip(lo,p,hi)]); e.length<r and CLR[i].add(o)
+    return CLR[i]
 R=SC.render; R.engine='BLENDER_EEVEE'; SC.eevee.taa_render_samples=int(os.environ.get('SAMPLES',3)); SC.eevee.shadow_resolution_scale=.5; SC.eevee.shadow_step_count=2; SC.eevee.shadow_ray_count=1; wd.probe_resolution='128'
 SC.view_settings.view_transform='AgX'; SC.view_settings.look='AgX - Punchy'; R.fps=FPS; R.resolution_x,R.resolution_y=1080,1920; R.image_settings.file_format='JPEG'; R.image_settings.quality=95
 INKM=None
