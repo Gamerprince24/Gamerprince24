@@ -76,7 +76,7 @@ cam=bpy.data.objects.new('Cam',bpy.data.cameras.new('Cam')); SC.collection.objec
 def aim(o,p,t): o.location=p; o.rotation_euler=(V(t)-V(p)).to_track_quat('-Z','Y').to_euler()
 NOW=[0]; D2=[]; BEATS=[]   # BEATS: (time, how hard the camera is shaken)
 def shoot(p,t,lens,dof=None,fst=2.4,roll=0,hand=1):   # somebody holds this camera: breathing, a trace of roll, and it feels the hits
-    q=NOW[0]; d=(V(t)-V(p)).length*.0030*hand; a=sum(k*math.exp(-(q-b)*5)*(q>=b)*(q<b+1.5) for b,k in BEATS)
+    q=NOW[0]; d=(V(t)-V(p)).length*.0030*hand; a=sum(k*math.exp(-(q-b)*5) for b,k in BEATS if b<=q<b+1.5)
     p=V(p)+V((sin(q*1.1)*.05*hand+a*sin(q*61)*.45,0,sin(q*1.7+1)*.04*hand+a*sin(q*73)*.8)); t=V(t)+V((d*sin(q*1.3+.5),0,d*sin(q*1.9)+a*.4*sin(q*67)))
     aim(cam,p,t); cam.data.lens=lens; cam.rotation_euler.rotate_axis('Z',roll+.006*sin(q*.9)*hand+a*.03*sin(q*51))
     cam.data.dof.use_dof=dof is not None
@@ -90,7 +90,7 @@ def sun(d,e,c): SUN.rotation_euler=d; SUN.data.energy=e; SUN.data.color=c
 def lights(p,e=1,s=1,k=(1,.88,.72),r=(.55,.7,1),re=1):   # three-point light that follows a face
     x,y,z=p; q=(V(p)-cam.location); q.z=0; q.normalize(); n=V((q.y,-q.x,0)); key(V((x,y,z+3.2))-q*8+n*3.5*s,(x,y,z+.4),900*e,k); rim(V((x,y,z+4.2))+q*5.5-n*4*s,(x,y,z),1100*e*re,r)
 # ---- drawn on top by finish.py: every entry is placed in the world here and projected by state()
-def d2(kind,*pts,**k): D2.append((kind,[tuple(map(float,p)) for p in pts],k))
+def d2(kind,/,*pts,**k): D2.append((kind,[tuple(map(float,p)) for p in pts],k))
 # ================================================================ effects that live in the world
 SETS={}; FX=[]
 def place(name,o): SETS.setdefault(name,[]).append(o); return o
@@ -215,7 +215,7 @@ def state(t):
     HOOK[0] and HOOK[0](t); bpy.context.view_layer.update(); out=[]
     for k,pts,a in D2:
         q=[world_to_camera_view(SC,cam,V(p)) for p in pts]
-        if all(p.z>.2 for p in q): f=cam.data.lens/36*1920/max(.5,q[0].z); out.append([k,[(round(p.x*1080,1),round((1-p.y)*1920,1)) for p in q],round(f,2),a])   # f: pixels per unit at that depth
+        if all(p.z>.2 for p in q): f=cam.data.lens/36*1920/max(.5,q[0].z) if q else 1; out.append([k,[(round(p.x*1080,1),round((1-p.y)*1920,1)) for p in q],round(f,2),a])   # f: pixels per unit at that depth
     return i,out
 R=SC.render; R.engine='BLENDER_EEVEE'; SC.eevee.taa_render_samples=int(os.environ.get('SAMPLES',3)); SC.eevee.shadow_resolution_scale=.5; SC.eevee.shadow_step_count=2; SC.eevee.shadow_ray_count=1; wd.probe_resolution='128'
 SC.view_settings.view_transform='AgX'; SC.view_settings.look='AgX - Punchy'; R.fps=FPS; R.resolution_x,R.resolution_y=1080,1920; R.image_settings.file_format='JPEG'; R.image_settings.quality=95

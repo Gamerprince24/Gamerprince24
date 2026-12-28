@@ -5,7 +5,7 @@ from script import L
 from scipy.signal import fftconvolve
 W=os.environ.get('WORK','.'); SR=44100; D=os.path.dirname(os.path.abspath(__file__))+'/takes/'
 # pitch, tempo, loudness, extra
-FX=dict(kael=(1,1.04,1.0,''),mother=(1,1.05,.95,''),ann=(.80,1.06,1.05,'dark'),war=(.90,1.10,1.05,'dark'),dest=(.97,1.08,1.0,''),time=(.97,1.08,1.0,'ghost'),judge=(.94,1.10,1.05,'dark'),champ=(.86,1.12,1.0,'dark'),father=(.97,1.06,1.0,''),man=(1,1.05,1,''),girl=(1,1.05,1,''))
+FX=dict(kael=(1,1.04,1.0,''),mother=(1,1.05,.95,''),ann=(.80,1.12,1.05,'dark'),war=(.90,1.10,1.05,'dark'),dest=(.97,1.08,1.0,''),time=(.97,1.18,1.0,'ghost'),judge=(.94,1.14,1.05,'dark'),champ=(.86,1.20,1.0,'dark'),father=(.97,1.09,1.0,''),man=(1,1.05,1,''),girl=(1,1.05,1,''))
 def room(y,sec,wet,seed=1,lp=4000):   # a space: noise that dies away
     n=int(SR*sec*1.6); r=np.random.default_rng(seed); i=r.normal(size=n)*np.exp(-np.arange(n)/SR*6.9/sec); k=np.exp(-np.arange(200)/SR*lp*2); i=fftconvolve(i,k/k.sum())[:n]; i[:int(.012*SR)]*=.2; i/=np.sqrt((i**2).sum()); w=fftconvolve(y,i); w[:len(y)]+=0; o=w*wet; o[:len(y)]+=y; return o
 def take(k,who):
