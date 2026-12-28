@@ -823,7 +823,7 @@ def home1(t,u):   # a step, a cloth in her hands, a road
 @sh(ho+2.95)
 def home2(t,u):   # she runs. so does he
     q=t-ho-2.95; eve(t); A,B_=V((1.55,-4.2,0)),V((.62,-5.15,0)); m=min(1,q/1.05); a=V((*DR,0)).lerp(A,m); b=V((-.6,-13.2,0)).lerp(B_,m)
-    if m<1: go(MO,t,ho+2.95,ho+4.0,DR,(A.x,A.y),runs=True); go(KA,t,ho+2.95,ho+4.0,(-.6,-13.2),(B_.x,B_.y),runs=True); P(MO,'armU.L',1.3,.4); P(MO,'armU.R',1.3,.4)
+    if m<1: go(MO,t,ho+2.95,ho+4.0,DR,(A.x,A.y),runs=True); go(KA,t,ho+2.95,ho+4.0,(-.6,-13.2),(B_.x,B_.y),runs=True); P(MO,'armU.L',1.3,.4); P(MO,'armU.R',1.3,.4); k=ss(q,.7,1.04); [setattr(r.rotation_euler,'z',r.rotation_euler.z+k*((y-r.rotation_euler.z+pi)%(2*pi)-pi)) for r,y in((MO,yw(A,B_)),(KA,yw(B_,A)))]; k>0 and (P(KA,'armU.L',1.45*k,.3*(1-k)),P(KA,'armU.R',1.45*k,.3*(1-k)))   # the last steps already turn into the arms
     else: s=ss(q,1.05,1.35); hug=lambda sg:B(t=(.16*s,0,.05*sin(t*2)),h=(.12*s,0,.55*s*sg),l=(1.45,-.10*s,.25*s*0),r=(1.45,-.10*s,0),el=.75*s,er=.75*s,a=(.15,.05),b=(-.15,.05),ka=.15,kb=.25,z=-.04); c=(A+B_)/2; d=(A-B_).normalized(); pose(MO,hug(1)); put(MO,*(c+d*.62),yaw=yw(A,B_),sc=1.); pose(KA,hug(1)); put(KA,*(c-d*.62),yaw=yw(B_,A))
     face(MO,t,sad=.7,smile=.8,blink=.9 if m>=1 else 0,open=.4*(m<1)); face(KA,t,smile=.9,blink=.9 if m>=1 else 0,sad=.3); d2('leaves',n=16,col=(1,.66,.24),k=.7); shoot((6.4-.9*u,-10.0-.7*u,3.3),(1.0,-4.7,3.7),30); lights((1.1,-4.6,4.4),.5,-1,(1,.72,.42),(1,.6,.3),1.6); [face(r,t,smile=1) for r in(GIRL,BOY)]; [cheer(r,t+i) or put(r,x,y,r.location.z*0+hill(x,y)+.4*max(0,sin((t+i)*6.5)),yaw=yw((x,y),(1,-4.6)),sc=r['sc']) for i,(r,x,y) in enumerate(((GIRL,5.8,-3.4),(BOY,-3.0,-3.0),(ELDER,-3.8,.6),(SMITH,-5.4,-2.4)))]
 @sh(ho+5.1)
