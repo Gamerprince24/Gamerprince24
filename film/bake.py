@@ -31,7 +31,7 @@ def slots():   # (datablock, path, getter owner, attribute): everything state() 
         if g.name.startswith('back'):
             for k in('Scale','Translation'): q=g.nodes['t'].inputs[k]; yield g,q.path_from_id('default_value'),q,'default_value'
     for g in bpy.data.node_groups:   # a body eaten away
-        if g.name=='dissolve': q=next(n for n in g.nodes if n.type=='COMPARE').inputs[1]; yield g,q.path_from_id('default_value'),q,'default_value'
+        if g.name=='dissolve': q=g.nodes['t'].inputs[1]; yield g,q.path_from_id('default_value'),q,'default_value'
     for q in(*bpy.data.materials,*bpy.data.worlds):
         nt=q.node_tree
         for n in nt.nodes if nt else():

@@ -62,9 +62,9 @@ def frame(f):
     for e,_,_ in FLASH[2:]:
         q=t-e
         if 0<=q<.4: n=int(13*np.exp(-q*7)); g[...,2]=np.roll(g[...,2],n,1); g[...,0]=np.roll(g[...,0],-n,1)
-    for e,ks in INK:   # two frames of each, on the hit
+    for e,ks in INK:   # two frames, then one of the second, on the hit
         i=int(round((t-e)*FPS)); 
-        if 0<=i<2*len(ks):
+        if 0<=i<1+len(ks):
             k=ks[i//2]; y=cv2.GaussianBlur(g.mean(2).astype(np.float32),(0,0),2); m=np.clip((y-cv2.GaussianBlur(cv2.resize(y,(X//8,Y//8)),(0,0),14).mean()*.9)*9+.5,0,1)[...,None]; ln=lines(cx,cy,f,1.4,180)[...,None]
             if k=='sil': g=np.clip(m*.92*(1-ln)+ln*.92*(1-m)+.03,0,1)*np.array([1,.97,.98],np.float32)
             elif k=='red': g=(1-m)*np.array([.05,.02,.05],np.float32)+m*np.array([.10,.10,.92],np.float32); g=g*(1-ln)+ln*np.array([.25,.85,1],np.float32)
