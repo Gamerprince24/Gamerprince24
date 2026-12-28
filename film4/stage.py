@@ -122,18 +122,18 @@ class Tongues:   # licking fire: strips that face the lens, each a flame painted
         n=n or s.n; q=s.r[:n]; f=(q[:,2]+t*(.55+.5*q[:,3]))%1; a=q[:,4]*2*pi+t*.3; R=r*(1.05-.55*f); e=np.array(cam.location)-np.array(p); e=np.clip(np.cos(a-math.atan2(e[1],e[0]))*1.6,0,1); k=k*(1-.62*e*(f>.12)); f=f*(1-.55*e); s.set(t,np.stack([p[0]+np.cos(a)*R,p[1]+np.sin(a)*R*.8,p[2]+f*h*.72-.2],1),h*(.26+.26*q[:,5])*np.sin(np.pi*np.clip(f*.9+.1,0,1))*k,r*.42*np.sin(np.pi*np.clip(f*.85+.15,0,1))*k)
 class Puffs:   # painted smoke: three flat greys, holes open in it as it dies
     def __init__(s,name,n,cols=((.16,.14,.20),(.42,.38,.46),(.86,.82,.86)),e=1.0):
-        import bmesh; b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=3,radius=1); r=np.random.default_rng(n); s.n=n; s.r=r.random((n,8)); v=np.array([q.co for q in b.verts]); f=[[q.index for q in g.verts] for g in b.faces]; b.free(); M=C.Mesh(); B=[]
-        for i in range(n): d=r.normal(size=(6,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); w=.62+.62*np.max(np.clip(v@d.T-.45,0,1),1); B.append(v*w[:,None])
+        import bmesh; b=bmesh.new(); bmesh.ops.create_icosphere(b,subdivisions=4,radius=1); r=np.random.default_rng(n); s.n=n; s.cols=cols; s.r=r.random((n,8)); v=np.array([q.co for q in b.verts]); f=[[q.index for q in g.verts] for g in b.faces]; b.free(); M=C.Mesh(); B=[]
+        for i in range(n): d=r.normal(size=(24,3)); d/=np.linalg.norm(d,axis=1,keepdims=True); c=d*r.uniform(.45,.80,(24,1)); R=r.uniform(.30,.52,24); b=v@c.T; w=np.max(np.where((h:=b*b-(c*c).sum(1)+R*R)>0,b+np.sqrt(np.maximum(h,0)),.55),1); B.append(v*w[:,None])   # a heap of balls, seen from outside: every ball its own billow
         s.b=np.array(B)
         def fn():
-            x,y,z=_attr('age'); g=X.nt.nodes.new('ShaderNodeNewGeometry'); q=X.nt.nodes.new('ShaderNodeVectorMath'); q.operation='DOT_PRODUCT'; X.nt.links.new(g.outputs['Normal'],q.inputs[0]); q.inputs[1].default_value=(-.45,-.45,.77); d=X(q.outputs['Value']); p=X.nt.nodes.new('ShaderNodeAttribute'); p.attribute_name='rest'; w=_noise(X(p.outputs['Vector']),1.7,3,.6); d=d+(w-.5)*.9
-            c=_mixc(d.step(-.02,.04),_rgb('rim',cols[0]),_rgb('col',cols[1])); c=_mixc(d.step(.52,.58),c,_rgb('core',cols[2])); return (w+(1-x)*1.05-.62).step(.0,.03),c,_val('e',e)
+            x,y,z=_attr('age'); g=X.nt.nodes.new('ShaderNodeNewGeometry'); q=X.nt.nodes.new('ShaderNodeVectorMath'); q.operation='DOT_PRODUCT'; X.nt.links.new(g.outputs['Normal'],q.inputs[0]); q.inputs[1].default_value=(-.45,-.45,.77); d=X(q.outputs['Value']); p=X.nt.nodes.new('ShaderNodeAttribute'); p.attribute_name='rest'; w=_noise(X(p.outputs['Vector']),1.7,3,.6); d=d+(w-.5)*.35; fc=_facing(.35)
+            c=_mixc(d.step(-.02,.04),_rgb('rim',cols[0]),_rgb('col',cols[1])); c=_mixc(d.step(.52,.58),c,_rgb('core',cols[2])); return (w+(1-x)*1.05-.62).step(.0,.03)*(1-fc+(w-.5)*.55).step(.13,.17),c,_val('e',e)
         s.m=energy(name,fn,True); s.m.surface_render_method='DITHERED'
         for i in range(n): M.add(B[i],f,s.m,'x',True)
         s.o=fxo(M,name); k=len(v); s.k=k; attr(s.o,'rest',(s.b+s.r[:,None,:3]*9).reshape(-1,3)); s.a=attr(s.o,'age',np.zeros((n*k,3)))
     def set(s,p,size,age,cols=None):
         p=np.asarray(p,float); n=len(p); L=np.linalg.norm(p-np.array(cam.location),axis=1); size=np.minimum(np.asarray(size,float),.095*L)*np.clip((L-2)/2,0,1); o=np.zeros((s.n,s.k,3)); o[:n]=s.b[:n]*size[:,None,None]+p[:,None]; s.o.data.vertices.foreach_set('co',o.ravel().astype(np.float32)); g=np.zeros((s.n,s.k,3),np.float32); g[:n,:,0]=np.clip(np.asarray(age),0,1)[:,None]; s.o.data.attributes['age'].data.foreach_set('vector',g.ravel()); s.o.data.update(); s.o.hide_render=False
-        if cols: setm(s.m,rim=cols[0],col=cols[1],core=cols[2])
+        cols=cols or s.cols; setm(s.m,rim=cols[0],col=cols[1],core=cols[2])
     def blast(s,t,t0,p,r=6,life=1.4,up=.5,n=None,k=1,cols=None):   # thrown out from a point along the ground
         q=t-t0; n=n or s.n
         if not 0<=q<life*1.3: return
@@ -207,13 +207,23 @@ CASTL=[]; HOOK=[None]
 def show(*names):
     for k,l in SETS.items():
         for o in l: o.hide_render=k not in names
+BASE=[]
+def fresh():   # every frame starts from the scene as it was built, so it looks the same whatever was rendered before it
+    if not BASE:
+        T=[m.node_tree for m in bpy.data.materials if m.use_nodes]+[w.node_tree for w in bpy.data.worlds if w.use_nodes]
+        A=[(o,k) for o in SC.objects for k in('location','rotation_euler','scale','hide_render')]+[(b,k) for o in SC.objects if o.type=='ARMATURE' for b in o.pose.bones for k in('location','rotation_euler','rotation_quaternion','scale')]
+        A+=[(l,k) for l in bpy.data.lights for k in('energy','color','angle','size','size_y','shadow_soft_size','spot_size','spot_blend','use_shadow') if hasattr(l,k)]+[(c,k) for c in bpy.data.cameras for k in('lens','shift_x','shift_y','clip_start','clip_end')]+[(c.dof,k) for c in bpy.data.cameras for k in('use_dof','focus_distance','aperture_fstop')]
+        A+=[(n.outputs[0],'default_value') for q in T for n in q.nodes if n.type in('VALUE','RGB')]+[(i,'default_value') for q in T for n in q.nodes for i in n.inputs if not i.is_linked and hasattr(i,'default_value') and i.type in('VALUE','RGBA','VECTOR')]+[(k,'value') for m in bpy.data.shape_keys for k in m.key_blocks]
+        BASE.extend((o,k,v if isinstance(v:=getattr(o,k),(float,int,bool)) else v.copy() if hasattr(v,'copy') else tuple(v)) for o,k in A)
+    for o,k,v in BASE:
+        w=getattr(o,k)
+        if (tuple(w)!=v if isinstance(v,tuple) else w!=v): setattr(o,k,v)
 def state(t):
-    i=max(k for k in range(len(SHOTS)) if TS[k]<=t+1e-6); NOW[0]=t
+    BASE or fresh(); i=max(k for k in range(len(SHOTS)) if TS[k]<=t+1e-6); NOW[0]=t; clr=clear_lens(i); fresh(); bpy.context.view_layer.update()
     for o in FX: o.hide_render=True
     for r in CASTL: r.location=(0,-900,0); r.scale=(1,1,1); r.rotation_euler=(0,0,0); [setattr(c,'hide_render',True) for c in r.children]
     for o in LAMPS: o.data.energy=0
     SC.view_settings.exposure=.25
-    clr=clear_lens(i)
     for _ in 0,1: D2.clear(); SHOTS[i][1](t,(t-TS[i])/(TS[i+1]-TS[i])); bpy.context.view_layer.update()   # twice: strips read the camera and the bodies this same call moves
     for o in clr: o.hide_render=True
     HOOK[0] and HOOK[0](t); bpy.context.view_layer.update(); out=[]
@@ -241,7 +251,7 @@ def ink(path):   # the same instant with only the bodies in it, lit from one sid
         INKM=bpy.data.materials.new('ink_pass'); INKM.use_nodes=True; X.nt=n=INKM.node_tree; n.nodes.clear(); g=n.nodes.new('ShaderNodeNewGeometry'); q=n.nodes.new('ShaderNodeVectorTransform'); q.vector_type='NORMAL'; q.convert_from='WORLD'; q.convert_to='CAMERA'; n.links.new(g.outputs['Normal'],q.inputs[0]); m=n.nodes.new('ShaderNodeVectorMath'); m.inputs[1].default_value=(.5,.5,.5); m.operation='MULTIPLY_ADD'; m.inputs[2].default_value=(.5,.5,.5); n.links.new(q.outputs[0],m.inputs[0]); e=n.nodes.new('ShaderNodeEmission'); n.links.new(m.outputs[0],e.inputs[0]); o=n.nodes.new('ShaderNodeOutputMaterial'); n.links.new(e.outputs[0],o.inputs[0])
     keep={c for r in CASTL for c in r.children if not c.name.startswith('ghost')}|{o for o in FX if o.name.startswith('Blade')}; hid=[(o,o.hide_render) for o in SC.objects if o.type=='MESH' and o not in keep]
     for o,_ in hid: o.hide_render=True
-    vl=bpy.context.view_layer; vl.material_override=INKM; R.film_transparent=True; R.image_settings.file_format='PNG'; R.image_settings.color_mode='RGBA'; v=SC.view_settings.view_transform; SC.view_settings.view_transform='Raw'; ex=SC.view_settings.exposure; SC.view_settings.exposure=0; lk=SC.view_settings.look; SC.view_settings.look='None'; dof=cam.data.dof.use_dof; cam.data.dof.use_dof=False
+    vl=bpy.context.view_layer; vl.material_override=INKM; R.film_transparent=True; R.image_settings.file_format='PNG'; R.image_settings.color_mode='RGBA'; w=SC.view_settings; v,lk,ex=w.view_transform,w.look,w.exposure; w.view_transform='Raw'; w.look='None'; w.exposure=0; dof=cam.data.dof.use_dof; cam.data.dof.use_dof=False
     R.filepath=path[:-4]+'_tmp.png'; bpy.ops.render.render(write_still=True); os.replace(R.filepath,path)
     vl.material_override=None; R.film_transparent=False; R.image_settings.color_mode='RGB'; R.image_settings.file_format='JPEG'; SC.view_settings.view_transform=v; SC.view_settings.look=lk; SC.view_settings.exposure=ex; cam.data.dof.use_dof=dof
     for o,h in hid: o.hide_render=h

@@ -37,10 +37,10 @@ bound=B(t=(-.18,0,0),h=(.1,0,0),l=(.10,1.45,0),r=(.10,1.45,0),el=.2,er=.2,a=(.05
 sweep=B(t=(.25,.15,-1.1),h=(0,0,.9),l=(1.35,.35,0),r=(.35,1.15,0),el=.35,er=.25,a=(1.1,.1),b=(.5,.95),ka=1.65,kb=.1,z=-.75),
 back=B(t=(.10,0,.1),h=(-.05,0,0),l=(1.45,.30,0),r=(1.35,.25,0),el=.55,er=.7,a=(.45,.08),b=(-.55,.1),ka=.2,kb=.7,z=-.18))
 def pose(r,v):
-    v=PO[v] if isinstance(v,str) else v; P(r,'torso',*v[0:3]); P(r,'head',*v[3:6]); P(r,'armU.L',*v[6:9]); P(r,'armU.R',*v[9:12]); P(r,'armL.L',v[12]); P(r,'armL.R',v[13]); P(r,'legU.L',v[14],v[15]); P(r,'legU.R',v[16],v[17]); P(r,'legL.L',-v[18]); P(r,'legL.R',-v[19]); lift(r,v[20]); return v
+    v=PO[v] if isinstance(v,str) else v; P(r,'torso',*v[0:3]); P(r,'head',*v[3:6]); P(r,'armU.L',*v[6:9]); P(r,'armU.R',*v[9:12]); P(r,'armL.L',v[12]); P(r,'armL.R',v[13]); P(r,'legU.L',v[14],v[15]); P(r,'legU.R',v[16],v[17]); P(r,'legL.L',-v[18]); P(r,'legL.R',-v[19]); lift(r,v[20]); return v.copy()
 EASE=dict(s=lambda x:x*x*(3-2*x),o=lambda x:1-(1-x)**3,i=lambda x:x**3,l=lambda x:x,x=lambda x:1-(1-x)**6,b=lambda x:1+2.2*(x-1)**3+1.2*(x-1)**2)
 def track(t,ks):   # [(time, value, how it gets there)]
-    f=lambda v:PO[v] if isinstance(v,str) else np.asarray(v,float)
+    f=lambda v:np.array(PO[v] if isinstance(v,str) else v,float)   # a copy: callers lean on what they get
     if t<=ks[0][0]: return f(ks[0][1])
     for a,b in zip(ks,ks[1:]):
         if t<b[0]: k=EASE[b[2] if len(b)>2 else 's']((t-a[0])/(b[0]-a[0])); return f(a[1])*(1-k)+f(b[1])*k
