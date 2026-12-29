@@ -142,7 +142,7 @@ def card(g,t):   # letters over the picture that was filmed for them
     a,b=T['@title']
     if a<=t<b: q=t-a; z=1.35-.35*min(1,q/.16)**.6 if q<.16 else 1+.018*(q-.16); m=np.float32([[z,0,X/2*(1-z)],[0,z,900*(1-z)]]); g=g*(.55+.45*(1-min(1,q/.2)))+goldtx(cv2.warpAffine(TI,m,(X,Y)),t,1.,-300+(q-.4)*1100)+goldtx(TS_,t,sm(a+.75,a+1.3,t),-1000)*.9+(TE[...,None]*np.array([.86,.92,.98],np.float32))*sm(a+1.35,a+1.8,t)
     a,b=T['@end']
-    if a<=t<b: k=sm(a+.35,a+1.2,t)*(1-sm(b-.55,b-.05,t)); g=g*(1-sm(b-.55,b-.05,t))*.8+goldtx(EN_,t,k,-300+(t-a-1.)*900)+(EB[...,None]*np.array([.86,.92,.98],np.float32))*sm(a+1.3,a+1.9,t)*(1-sm(b-.55,b-.05,t))
+    if a<=t: k=sm(a+.35,a+1.2,t)*(1-sm(b-.55,b-.05,t)); g=g*(1-sm(b-.55,b-.05,t))*.8*(1-.72*k*np.exp(-((yy-985)/300)**4)[...,None])+goldtx(EN_,t,k,-300+(t-a-1.)*900)+(EB[...,None]*np.array([.86,.92,.98],np.float32))*sm(a+1.3,a+1.9,t)*(1-sm(b-.55,b-.05,t))
     return g
 HOLD=[(t+n/FPS,t) for t,n in PL['hits'].values()]
 def src(t):   # a blow hangs in the air for five frames, then time catches up
