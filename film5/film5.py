@@ -545,9 +545,9 @@ def k8(t,u): aft(t); judge_(t,B(t=(.10,0,.05),h=(.16,0,0),l=(.08,.16,0),r=(.10,.
 def a10(t,u): aft(t); v=KNE.copy(); v[3]=-.30; soul(t,v,wide=.9,sad=1); say(SO,t,'a10',wide=.9,sad=1); dust_(t,.6,-26); judge_(t); shoot((-11.2,-5.0,6.0),(-20.6,-1.8,3.5),33); lights(head(SO),.85,1,(1,.84,.54),(1,.70,.32),1.8)
 @sh(S_('@sky'))
 def skyw(t,u): aft(t); v=KNE.copy(); v[3]=lerp(-.30,-.75,ss(u,.1,.7)); v[0]=.20-.35*ss(u,.1,.7); soul(t,v,sad=.8,wide=.4,open=.3); d2('rays',(-26,2,34),k=.5*u,col=(1,.86,.52)); cu(SO,u,-.75,-.62,5.6,34,-1.2,4.0); lights(head(SO),.85,1,(1,.86,.62),(1,.80,.45),2.0)
-CRY=B(t=(-.28,0,0),h=(-.55,0,0),l=(2.7,.45,0),r=(2.7,.45,0),el=.25,er=.25,a=(1.50,.05),b=(-.05,.05),ka=1.55,kb=1.60,z=-1.02)
+CRY=B(t=(-.20,0,0),h=(-.22,0,0),l=(.10,2.25,0),r=(.10,2.25,0),el=.15,er=.15,a=(1.50,.05),b=(-.05,.05),ka=1.55,kb=1.60,z=-1.02)
 @sh(S_('a11')-.10)
-def a11(t,u): q=t-S_('a11'); aft(t,wind=1.5); k=ss(q,.0,.6); soul(t,track(q,[(-.1,KNE),(.45,CRY,'o')])); say(SO,t,'a11',angry=.4,wide=.7,sad=.8,amp=1.5); wings(t,lerp(.32,.95,k),lerp(-.42,.55,k),.9*k,3.0); fire_(t,k=.7*k); p=(fist(SO,'R')+fist(SO,'L'))/2+V((0,0,1.4)); OG.set(t,p,1.5*ss(q,.3,1.2)); d2('glow',p,r=8,k=.8*k,col=G_); d2('flare',p,r=5*k,k=.8*k,col=G_); shoot((-14.6,-8.2,.9),(-20.9,-1.8,5.2),24,hand=2.); lights(head(SO),1.,1,(1,.84,.52),(1,.66,.28),2.0); s=np.linspace(0,1,34); RG.set([[p+V((cos(i*1.05+x*6+t*6)*(3.4*(1-x)),sin(i*1.05+x*6+t*6)*(3.4*(1-x)),-5.5*(1-x))) for x in s] for i in range(6)],.15*k,t=t)
+def a11(t,u): q=t-S_('a11'); aft(t,wind=1.5); k=ss(q,.0,.6); soul(t,track(q,[(-.1,KNE),(.45,CRY,'o')])); say(SO,t,'a11',angry=.4,wide=.7,sad=.8,amp=1.5); wings(t,lerp(.32,.95,k),lerp(-.42,.55,k),.9*k,3.0); fire_(t,k=.7*k); p=(fist(SO,'R')+fist(SO,'L'))/2+V((-.3,0,3.5)); OG.set(t,p,1.5*ss(q,.3,1.2)); d2('glow',p,r=8,k=.8*k,col=G_); d2('flare',p,r=5*k,k=.8*k,col=G_); shoot((-13.2,-5.6,2.6),(-21.2,-1.9,5.6),24,hand=2.); lights(head(SO),1.,1,(1,.84,.52),(1,.66,.28),2.0); s=np.linspace(0,1,34); RG.set([[p+V((cos(i*1.05+x*6+t*6)*(1.2+3.4*(1-x)**.6)*min(1,3*(1-x)),sin(i*1.05+x*6+t*6)*(1.2+3.4*(1-x)**.6)*min(1,3*(1-x)),-7.5*(1-x))) for x in s] for i in range(4)],.10*k,t=t)
 si=S_('@signal'); HT['signal']=(si+.12,'gold',6)
 @sh(si)
 def signal1(t,u):   # one line of light, straight up
