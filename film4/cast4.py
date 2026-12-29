@@ -54,9 +54,9 @@ def father():   # the first one. The same hair, the same eyes, a red sash her ha
             M.box((s*1.51,0,3.30),(1.10,1.10,1.36),w,_limb(3.0,'armU.'+S,'armL.'+S),.12,zcuts=6); sleeve(M,(s*1.51,0),(.66,.66),(2.95,2.36),w,'armL.'+S,-.10,g); M.cyl((s*1.51,0,2.18),.56,.10,g,'armL.'+S,n=20)
         M.tube([(sin(q)*1.12,-cos(q)*.76,2.2) for q in[i*pi/14 for i in range(29)]],.17,sa,'torso',n=8,flat=.7); sheet(M,((.30,.74,-.86,2.15),(.38,.92,-1.02,.50)),.05,sa,'torso',9); cross(M,(.62,-1.08,.86),.22,mat('silver',(.72,.7,.8),.28,metal=.6),'torso')
         [M.tube([H(x_,.60,-.1),H(x_*1.18,.84,-.8),H(x_*1.30,.90,-1.6),H(x_*1.22,.86,-2.15-.2*(i%2))],[.16,.19,.15,.02],hm,'head',n=8) for i,x_ in enumerate((-.60,-.40,-.20,0,.20,.40,.60))]; [M.tube([H(s*.66,-.30,.25),H(s*.82,-.36,-.35),H(s*.78,-.40,-1.05)],[.12,.13,.015],hm,'head',n=7) for s in(-1,1)]
-        mouthfwd(M,.15)
         for v in M.v:   # the same hair as his son, parted so that his eyes can be read
             if abs(v.x)<.55 and v.y<-.62 and HC.z-.5<v.z<HC.z+.24: v.z=HC.z+.24+(v.z-HC.z-.24)*.22
+        mouthfwd(M,.20)   # after the parting, which would carry his mouth up with the hair
         beard(M,hm,.40,.44,9); M.box(H(0,-.61,-.23),(.40,.09,.07),hm,'head',.03); nose(M,mat('Father_skin',(.82,.60,.48),.5),.085); cr=mat('crease',(.52,.30,.27),.8)
         for s in(-1,1): M.box(H(s*.29,-.603,-.215),(.24,.010,.014),cr,'head',0,rot=RY(s*.14)); [M.box(H(s*(.49+.02*k),-.603,-.03-.05*k),(.10,.010,.012),cr,'head',0,rot=RY(s*(.1+.35*k))) for k in range(2)]
         M.box(H(0,-.612,.40),(.05,.012,.05),st,'head',0,rot=RY(.785)); eyelit(M)
