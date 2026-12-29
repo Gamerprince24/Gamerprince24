@@ -139,6 +139,7 @@ def shoot(p,t,*a,**k): TG[0]=V(t); _sh0(p,t,*a,**k)
 stage.shoot=moves.shoot=shoot
 def clear5(i):   # no trunk may stand between the lens and a face at any moment of a shot
     if i not in CL5:
+        wide=3.2 if stage.SHOTS[i][1].__name__=='signal1' else 1   # the line of light must not end in somebody's leaves
         a,b=stage.TS[i],stage.TS[i+1]; CL5[i]=set()
         for u in(.02,.25,.5,.75,.97):
             for _ in(0,1): D2.clear(); stage.SHOTS[i][1](a+(b-a)*u,u); bpy.context.view_layer.update()
@@ -149,7 +150,7 @@ def clear5(i):   # no trunk may stand between the lens and a face at any moment 
                 for h in T_:
                     n=V((h.x-c.x,h.y-c.y,0)); L=n.length
                     if L<.1: continue
-                    n/=L; g=w@n; near=near or (-1<g<L+1.5 and (w-n*g).length<(2.7*s if g>6 else 3.4*s))
+                    n/=L; g=w@n; near=near or (-1<g<L+1.5 and (w-n*g).length<(2.7*s if g>6 else 3.4*s)*wide)
                 if near: CL5[i].add(o)
     return CL5[i]
 def proxies():   # far trees throw their shadow from a light copy of themselves
