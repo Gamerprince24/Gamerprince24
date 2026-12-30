@@ -141,7 +141,7 @@ CARRY=B(t=(-.07,0,0),h=(-.02,0,0),l=(1.12,-.20,0),r=(1.12,-.20,0),el=.55,er=.55)
 def d1(t,u):   # down the old street
     night(t,STREET,.95); q=t-f0; y=-58.5-2.9*q; walkers(t,-30,-55,None); band(t); arms_=lambda r,*a:(P(r,'armU.L',*a[0]),P(r,'armL.L',a[1]),P(r,'armU.R',*a[2]),P(r,'armL.R',a[3]))
     for r,x,dy in((NI,-.3,0),(MI,2.6,.6),(TH,-3.9,.5)): stroll(r,0,(x,0),(x,-200),0,-(y+dy)); face(r,t,smile=.9,open=.35*max(0,sin(t*6+x)))
-    arms_(NI,(1.05+.2*sin(t*5),.1),.9,(.7,.35+.25*max(0,sin(t*4))),.8); P(NI,'head',0,0,.35*sin(t*1.5)); arms_(TH,(.9+.2*sin(t*5),-.1),.9,(2.5+.25*sin(t*6),.5),.4); P(TH,'head',-.12,0,-.45+.2*sin(t*2)); P(MI,'head',-.1,0,-.35); P(MI,'armU.L',1.1,-.3); P(MI,'armL.L',1.2); neck(); [stroll(TO[i],t,p,q_,2.2,ph) for i,p,q_,ph in((0,(4.6,-60),(4.6,-90),1.),(1,(-4.6,-92),(-4.6,-50),13.))]; [vendor(TO[i],t,x_,y_,a_) for i,x_,y_,a_ in((4,-8.1,-58,pi/2),(5,8.0,-48.5,-pi/2))]
+    arms_(NI,(1.05+.2*sin(t*5),.1),.9,(.7,.35+.25*max(0,sin(t*4))),.8); P(NI,'head',0,0,.35*sin(t*1.5)); arms_(TH,(.9+.2*sin(t*5),-.1),.9,(2.5+.25*sin(t*6),.5),.4); P(TH,'head',-.12,0,-.45+.2*sin(t*2)); P(MI,'head',-.1,0,-.35); P(MI,'armU.L',1.1,-.3); P(MI,'armL.L',1.2); neck(); [stroll(TO[i],t,p,q_,2.2,ph) for i,p,q_,ph in((0,(4.6,-60),(4.6,-90),1.),)]; [vendor(TO[i],t,x_,y_,a_) for i,x_,y_,a_ in((4,-8.1,-58,pi/2),(5,8.0,-48.5,-pi/2))]
     shoot((.9-1.2*u,y-14.0,4.0),(-.2,y+3,5.1),27); warm((0,y,3.4),.7,1); d2('grade',mode='fest')
 @sh(S_('@food'))
 def d2_(t,u):   # one of everything, please
@@ -214,7 +214,7 @@ def liowalk(t,p,q,d,look_=0.,up=0.,**f):   # hands on the straps of his bag
     L=math.dist(p,q); e=d/L; x,y=lerp(p[0],q[0],e),lerp(p[1],q[1],e); ph=pi*d/2.15; walk(LI,ph,.50); P(LI,'armU.L',.30,-.18); P(LI,'armU.R',.30+.10*sin(ph),-.18); P(LI,'armL.L',1.55); P(LI,'armL.R',1.50); P(LI,'head',.02-up,0,look_); put(LI,x,y,gh(x,y),yaw=yw(p,q)); lift(LI,.04*abs(cos(ph))-.025); face(LI,t,**f); return x,y
 @sh(l0)
 def e1(t,u):   # one more face in the crowd
-    night(t,STREET,.95); q=t-l0; walkers(t,-16,-40.5); liowalk(t,(.5,-40),(.5,-90),4+2.0*q,.25*sin(t*.9),.05,smile=.1); [stroll(TO[i],t,p,q_,1.9,ph,smile=.8) for i,p,q_,ph in((0,(3.6,-70),(3.6,-36),12.),(1,(-3.4,-36),(-3.4,-74),17.),(14,(-2.2,-76),(-2.2,-40),9.),(12,(4.8,-38),(4.8,-76),20.))]; dol(u,(2.4,-71,8.6),(1.2,-65.5,6.4),(.3,-44,4.9),(.4,-49,4.3),30); d2('grade',mode='reun',k=.6)
+    night(t,STREET,.95); q=t-l0; walkers(t,-16,-40.5); liowalk(t,(.5,-40),(.5,-90),4+2.0*q,.25*sin(t*.9),.05,smile=.1); [stroll(TO[i],t,p,q_,1.9,ph,smile=.8) for i,p,q_,ph in((0,(3.6,-70),(3.6,-36),12.),(1,(-3.4,-36),(-3.4,-74),17.),(14,(-2.2,-76),(-2.2,-40),9.),(12,(4.8,-38),(4.8,-76),26.))]; dol(u,(2.4,-71,8.6),(1.2,-65.5,6.4),(.3,-44,4.9),(.4,-49,4.3),30); d2('grade',mode='reun',k=.6)
 @sh(l0+2.35)
 def e2(t,u):   # he remembers where everything is
     night(t,STREET,.95); q=t-l0-2.35; x,y=liowalk(t,(.4,-56),(.4,-96),1.9*q,.55*sin(q*1.5-.4),.14,smile=.22,sad=.25); walkers(t,-24,-51); [stroll(TO[i],t,p,q_,1.9,ph,smile=.8) for i,p,q_,ph in((15,(-3.7,-68),(-3.7,-40),1.),)]; shoot((2.1-.9*u,y-9.6,4.2),(x,y,4.1),35); warm((x,y,4.2),.8,1); d2('grade',mode='reun',k=.6)
