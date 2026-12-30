@@ -9,10 +9,24 @@ def square(t,joy=0.,face_=0.,clear=None):   # the people in the square. face_: h
     p=SQ.p.copy(); y=p[:,2]*(1-face_)+(pi+.12*np.sin(p[:,0]*3))*face_
     if clear: x0,y0,q=clear; m=np.hypot(p[:,0]-x0,p[:,1]-y0)<q; p[m,3]=-60
     SQ.set(t,joy,p,y,None,.35)
+def limbs(r,H=None,w=1.):   # read a whole body, or lead it the share w of the way to one that was read
+    B_=list(r.pose.bones); K=r.children[0].data.shape_keys.key_blocks[1:]
+    if H is None: return [(b.rotation_euler.to_quaternion(),b.location.copy()) for b in B_],r.location.copy(),tuple(r.rotation_euler),[q.value for q in K]
+    for b,(q,l) in zip(B_,H[0]): b.rotation_euler=b.rotation_euler.to_quaternion().slerp(q,w).to_euler(b.rotation_mode); b.location=b.location.lerp(l,w)
+    r.location=r.location.lerp(H[1],w); r.rotation_euler=[a+((h-a+pi)%(2*pi)-pi)*w for a,h in zip(r.rotation_euler,H[2])]
+    for q,v in zip(K,H[3]): q.value+=(v-q.value)*w
+def melt(*M_,then=None):   # (moment, how long, who): where a shot changes from one pose to another, nobody jumps there in a single picture
+    def deco(f):
+        def g(t,u):
+            on_=[(1-ss(t,a,a+d),a,R_) for a,d,R_ in M_ if a<=t<a+d]; old=[]
+            for w,a,R_ in on_: f(a-1e-3,u); old+=[(r,limbs(r),w) for r in R_]
+            D2.clear(); f(t,u); [limbs(r,h,w) for r,h,w in old]; old and then and (bpy.context.view_layer.update(),then(t))
+        g.__name__=f.__name__; return g
+    return deco
 def walkers(t,y0=-34.,y1=-92.,keep=None,n=64):   # up one side of the street, down the other. keep: (y, how near) stays free for people with faces
-    u=_wk; dn=u[:,0]<.5; sp=1.7+1.3*u[:,1]; L=y0-y1; d=(u[:,2]*L+t*sp)%L; y=np.where(dn,y0-d,y1+d); x=np.where(dn,-1,1)*(1.1+2.6*u[:,3]); z=np.zeros(64); z[n:]=-60
+    u=_wk; dn=u[:,0]<.5; sp=1.7+1.3*u[:,1]; L=y0-y1; d=(u[:,2]*L+t*sp)%L; y=np.where(dn,y0-d,y1+d); sd=np.where(dn,-1,1); q_=min(4.5,L/3.5); k_=np.clip(1-np.minimum(d,L-d)/q_,0,1); x=sd*(1.1+2.6*u[:,3]+6.2*k_**1.6); vx=sd*6.2*1.6*k_**.6/q_*np.where(d<L/2,-1,1)*(k_>0); z=np.zeros(64); z[n:]=-60
     if keep: z[np.abs(y-keep[0])<keep[1]]=-60
-    WK.set(t,0,np.stack([x,y,z,z],1),np.where(dn,0.,pi),step=pi*t*sp/2.05,wave=.0)
+    WK.set(t,0,np.stack([x,y,z,z],1),np.arctan2(vx,np.where(dn,1.,-1.)),step=pi*t*sp/2.05,wave=.0)
 def band(t,x=0.,y=33.,z=1.1,yaw=0.): fiddler(TO[3],t,x-3.4,y,yaw+.15,z); drummer(TO[6],t,x,y+.8,yaw,z); piper(TO[7],t,x+3.4,y,yaw-.15,z)
 def three(t,theo=None,mira=None,niko=None,wrap=True):   # the three on the hill, as they wait
     seat(NI,t,0,turn(SIT,hz=.10*sin(t*.5),hx=-.04),smile=.18,sad=.15) if niko is None else niko()
@@ -60,13 +74,15 @@ def b1(t,u):   # the first one up is the king of the hill
     P(KN,'armU.L',2.7+.3*sin(t*11),.35); P(KN,'armL.L',.2); P(KT,'armU.L',1.6+.2*sin(t*9),.0); P(KT,'armU.R',1.6-.2*sin(t*9),.0); P(KT,'armL.L',.15); P(KT,'armL.R',.15); face(KT,t,wide=.5,open=.9); on(BOOK,KL,'armL.L',(1.50,-.62,2.35),RX(pi/2)@RZ(.3),.9)
     yk=-162.5-6.0*q; dol(u,(-4.0,yk-10.5,gh(-4,yk-10.5)+5.6),(-1.6,yk-10.5,gh(-2,yk-10)+5.0),(2.9,yk+1.5,gh(2,yk+2)+1.2),(2.9,yk+1.5,gh(2,yk+2)+1.1),23); warm((2,yk+1,gh(2,yk)+2),.5,1,(1,.80,.52),(1,.72,.40)); dust(t,(1,yk-3,gh(1,yk)-1),9,8,1.); d2('leak',k=1-ss(u,0,.28))
 @sh(m0+2.35)
+@melt((m0+2.65,.17,(KT,)),(m0+3.10,.20,(KN,KM,KL)))
 def b2(t,u):   # he meant to do that
     golden(t); q=t-m0-2.35; x,y=1.2,-181.; z=gh(x,y); a=yw((0,0),(-.35,1)); f=ss(q,.30,.62); up=ss(q,1.15,1.62)
     if q<.30: run(KT,q*17); put(KT,x+1.6-4.6*q,y-1.5+4.4*q,z,yaw=a); face(KT,t,smile=1,open=.8)
-    else: k=f*(1-up); pose(KT,(1-k)*np.array(alive(turn('stand',lx=-.25,lo=.35,rx=-.25,ro=.35,el=1.0,er=1.0,hx=-.25,hz=.35*sin((q-1.6)*3)),t,KT))+k*B(t=(-.12,0,0),h=(-.45,0,.1*sin(q*8)),l=(2.8,.35,0),r=(2.7,.35,0),el=.1,er=.1,a=(.25*(1-f)+.1,.2),b=(-.3,.2),ka=.6+.5*sin(q*9)*(1-up),kb=.4)); body(KT,x+.22-.35*ss(q,.3,.9),y-.18+.7*ss(q,.3,.9),z+.45*sin(pi*f)*(f<1)-.95*KT['sc']*k*.55,a,1.45*k); face(KT,t,**(dict(wide=1,open=.8) if q<1.15 else dict(smile=.35,blink=.8,open=.25)))
+    else: k=f*(1-up); pose(KT,(1-k)*np.array(alive(turn('stand',lx=-.25,lo=.35,rx=-.25,ro=.35,el=1.0,er=1.0,hx=-.25,hz=.35*sin((q-1.6)*3)),t,KT))+k*B(t=(-.12,0,0),h=(-.45,0,.1*sin(q*8)),l=(2.8,.35,0),r=(2.7,.35,0),el=.1,er=.1,a=(.25*(1-f)+.1,.2),b=(-.3,.2),ka=.6+.5*sin(q*9)*(1-up),kb=.4)); body(KT,x+.22-.35*ss(q,.3,.9),y-.18+.7*ss(q,.3,.9),z+.45*sin(pi*f)*(f<1)-2.0*(1-cos(1.45*k))-.1*k,a,1.45*k,sc=1.); face(KT,t,**(dict(wide=1,open=.8) if q<1.15 else dict(smile=.35,blink=.8,open=.25)))
     for r,px,py,s in((KN,-2.5,-184.4,1),(KM,.6,-185.6,1),(KL,3.6,-184.6,.4)): laugh(r,t) if q>.75 else pose(r,alive('stand',t,r)); put(r,px,py,gh(px,py),yaw=yw((px,py),(1,-178))); face(r,t,wide=1,open=.6) if q<.75 else face(r,t,smile=1,open=s*(.6+.35*sin(t*15+px)),blink=.6)
     d2('dust',(x,y+.8,z+.2),q=(q-.55)/.7,r=1.6) if .55<q<1.25 else None; shoot((-2.6+.6*u,-170.0,z+3.2),(.55,-182.6,z+2.35),28); warm((.6,-182,z+2),.55,1,(1,.80,.52),(1,.72,.40)); dust(t,(1,-181,z-1),8,7)
 @sh(m0+4.75)
+@melt((m0+5.47,.16,(KN,)),(m0+5.75,.16,(KT,)),then=lambda t:on(SKW,KN,'armL.R',(-1.51,-.28,2.05),RX(-.35),1.25))
 def b3(t,u):   # one dumpling less
     golden(t); [setattr(o,'hide_render',True) for o in SETS['hill'] if o.name=='HillRocks']; q=t-m0-4.75; z=gh(0,-182); g=ss(q,.25,.62); fl=ss(q,.72,.9)
     x=1.2; ta=yw((0,0),(-.6,1)); no=q>.92; stand(KT,t,x,-181.6,ta,B(t=(.02,0,0),h=(-.12,0,-.5*(1-ss(q,.85,1.05))+.7*ss(q,.85,1.05)),l=(.3,.1,0),r=(1.25*(1-ss(q,.6,.8))+.5,.05,0),el=.4,er=.8),z,smile=.8*(not no),open=.3 if q<.85 else .8,wide=float(q>.85),angry=.5*(q>1.1)) if q<1.0 else (run(KT,(q-1.0)*15),put(KT,x-(q-1.0)*6.6,-181.4,z,yaw=yw((0,0),(-1,0))),P(KT,'armU.R',1.7,.0),P(KT,'armL.R',.1),face(KT,t,angry=.7,open=.9))
@@ -136,6 +152,7 @@ def tgt(t,k=1.): MV['target'].rotation_euler=(0,.18*sin(t*3)*k,-pi/2)
 def stallcast(t,niko=None,theo=None,mira=None):
     vendor(TO[5],t,8.4,-63.0,-pi/2+.3,1.); walkers(t,-30,-48,None); niko and niko(); theo and theo(); mira and mira(); neck()
 @sh(S_('@miss'))
+@melt((S_('@miss')+1.2,.18,(TH,)))
 def d3(t,u):   # easy
     night(t,STREET,.95); q=t-S_('@miss')
     def ni(): thrower(NI,t,q); face(NI,t,**(dict(angry=.35,smile=.5) if q<1.05 else dict(wide=.9,open=.5,sad=.5)))
@@ -250,6 +267,7 @@ HUG=B(t=(.10,0,0),h=(.02,-.22,.25),l=(1.42,-.34,0),r=(1.42,-.34,0),el=.55,er=.55
 def pair(t,q,rock=1.):   # q: since they met
     b=.55*math.exp(-q*3)*sin(q*9)*(q>0); s=.07*sin(t*2.3)*rock; n=V((cos(s),sin(s),0)); v=turn(HUG,tx=.10+.10*b,to=.05*sin(t*2.3)); w=turn(HUGL,tx=-.02-.16*b,to=-.05*sin(t*2.3)); pose(NI,alive(v,t,NI)); pose(LI,alive(w,t,LI)); w_=V((-n.y,n.x,0))*.40; a=HC_-n*.64+w_; c=HC_+n*.64-w_; put(NI,a.x,a.y,gh(a.x,a.y),yaw=yw(a,c)); put(LI,c.x,c.y,gh(c.x,c.y),yaw=yw(c,a)); face(NI,t,smile=1,sad=.35,blink=.75,open=.35+.3*sin(t*12)*(q>.4)); face(LI,t,smile=.9,sad=.55,blink=.7,open=.15)
 @sh(h0)
+@melt((h0+.22,.15,(NI,)))
 def f5(t,u):   # ten metres have never been so long
     night(t,BACK); q=t-h0; x0=-.4; ST_=.22; T_=HIT-h0-ST_; k=min(1,max(0,(q-ST_)/T_)); e=.22*k+.78*k**1.5; x=lerp(x0,HC_.x-.9,e); y=lerp(-184.6,HC_.y,ss(k,0,.7)); d=x-x0; seat(TH,t,2,turn(SIT,hz=-.6,lx=1.1,rx=1.1),.6,wide=1,open=.8); stand(MI,t,1.95,-185.6,pi-.95,B(t=(.03,0,0),h=(-.04,0,-.2),l=(1.5,-.36,0),r=(1.5,-.36,0),el=1.55,er=1.55),smile=.7,sad=.8,wide=.4,open=.4); neck()
     if q<ST_: pose(NI,alive(B(t=(.35,0,-.3),h=(-.2,0,-.2),l=(-.4,.1,0),r=(.6,.1,0),el=.6,er=.6,a=(.5,.05),b=(-.4,.05),ka=.7,kb=.5,z=-.2),t,NI)); put(NI,x,y,gh(x,y),yaw=pi/2)
@@ -267,7 +285,8 @@ def f6(t,u):   # there
 @sh(HIT+1.5)
 def f7(t,u):   # and Theo does nothing slowly
     night(t,BACK); q=t-HIT; k=(t-HIT-1.5)/.72; group(t,q)
-    if k<1: x=lerp(HC_.x+1.62-9.5*0+8.0,HC_.x+1.62,k); y=lerp(HC_.y-5.0,HC_.y-1.5,k); run(TH,pi*(1-k)*2.2); put(TH,x,y,gh(x,y),yaw=yw((8,-5),(1.6,-1.5))); P(TH,'armU.L',1.5,.8); P(TH,'armU.R',1.5,.8); P(TH,'armL.L',.2); P(TH,'armL.R',.2); face(TH,t,smile=1,open=1,wide=.4)
+    if k<1.35:   # he runs in, and what is left of the run melts into the hug
+        w=ss(k,1,1.35); H=limbs(TH); k_=min(k,1); x=lerp(HC_.x+1.62-9.5*0+8.0,HC_.x+1.62,k_); y=lerp(HC_.y-5.0,HC_.y-1.5,k_); run(TH,pi*(1-k_)*2.2); put(TH,x,y,gh(x,y),yaw=yw((8,-5),(1.6,-1.5))); P(TH,'armU.L',1.5,.8); P(TH,'armU.R',1.5,.8); P(TH,'armL.L',.2); P(TH,'armL.R',.2); face(TH,t,smile=1,open=1,wide=.4); k>=1 and (limbs(TH,H,w),neck())
     b=math.exp(-max(0,k-1)*2.6)*(k>1); a=lerp(-.40,.12,soft_(u)); shoot((HC_.x-sin(a)*12.6,HC_.y+cos(a)*12.6,24.5),(HC_.x+.15*b*sin(t*30)*.3,HC_.y-.6,23.0),33); warm((HC_.x,HC_.y,23.4),.9,-1); dust(t,(HC_.x,HC_.y,20),7,8,1.6,.07); d2('grade',mode='reun')
 w0=S_('@whole')
 @sh(w0)
