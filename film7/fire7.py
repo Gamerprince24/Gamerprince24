@@ -15,9 +15,9 @@ def textpts(s,n):
     from PIL import Image,ImageDraw,ImageFont; f=ImageFont.truetype(D+'/../film/Lilita.ttf',200); I=Image.new('L',(700,260)); ImageDraw.Draw(I).text((350,130),s,fill=255,font=f,anchor='mm'); a=np.array(I)>128; ys,xs=np.nonzero(a); q=np.random.default_rng(5); P_=np.stack([xs,ys],1).astype(float); out=[P_[q.integers(len(P_))]]; d=np.full(len(P_),1e9)
     for _ in range(n-1): d=np.minimum(d,((P_-out[-1])**2).sum(1)); out.append(P_[d.argmax()])   # evenly spread over the letters
     o=np.array(out); return np.stack([(o[:,0]-350)/200,0*o[:,0],(130-o[:,1])/200],1)
-GOLD_,EMB=(1,.62,.20),(1,.26,.045); COL=dict(gold=((1,.56,.085),(1,.27,.020)),amber=((1,.34,.03),(1,.11,.008)),blue=((.05,.24,1),(.02,.06,1)),silver=((.62,.78,1),(.24,.40,1)),pink=((1,.10,.38),(1,.02,.16)),violet=((.42,.10,1),(.18,.02,1)),red=((1,.05,.03),(1,.02,.01)),green=((.08,1,.20),(.02,.55,.08)),aqua=((.05,.85,.80),(.02,.30,.85)),white=((1,.88,.66),(1,.62,.28)))
+GOLD_,EMB=(1,.62,.20),(1,.26,.045); COL=dict(gold=((1,.56,.085),(1,.27,.020)),amber=((1,.34,.03),(1,.11,.008)),blue=((.05,.24,1),(.02,.06,1)),silver=((.62,.78,1),(.24,.40,1)),pink=((1,.10,.38),(1,.02,.16)),violet=((.42,.10,1),(.18,.02,1)),red=((1,.05,.03),(1,.02,.01)),green=((.08,1,.20),(.02,.55,.08)),aqua=((.05,.85,.80),(.02,.30,.85)),white=((1,.88,.66),(1,.62,.28)),sign=((1,.80,.36),(1,.66,.18)))
 #            n    trail life  drag grav width glitter
-KIND=dict(peony=(150,.20,1.9,2.6,9,1.35,0),chrys=(170,.62,2.4,2.3,10,1.15,.25),willow=(150,1.25,4.2,1.7,11,1.0,.8),palm=(16,.80,2.4,1.9,13,2.6,.5),star=(130,.30,2.7,2.4,5,1.7,.15),ring=(64,.24,2.1,2.5,8,1.5,0),crackle=(150,.16,2.6,2.6,9,1.0,1.),heart=(80,.22,2.5,2.4,4,1.7,0),text=(430,.10,5.4,3.4,1.2,1.35,.35),mini=(26,.20,.9,3.4,7,1.1,.4))
+KIND=dict(peony=(150,.20,1.9,2.6,9,1.35,0),chrys=(170,.62,2.4,2.3,10,1.15,.25),willow=(150,1.25,4.2,1.7,11,1.0,.8),palm=(16,.80,2.4,1.9,13,2.6,.5),star=(130,.30,2.7,2.4,5,1.7,.15),ring=(64,.24,2.1,2.5,8,1.5,0),crackle=(150,.16,2.6,2.6,9,1.0,1.),heart=(80,.22,2.5,2.4,4,1.7,0),text=(900,.05,6.6,3.4,.35,2.5,.10),mini=(26,.20,.9,3.4,7,1.1,.4))
 class Fire:
     M_=9; W=1.0
     def __init__(s,name='Fire7',K=5200):
@@ -50,6 +50,7 @@ class Fire:
         if not 0<=q<life*1.25: return np.zeros(3)
         d,r=s.dirs(kind,N,seed); sp=R_*k*(1 if kind in('star','ring','heart','text') else (.80+.28*r[:,0])[:,None]); lf=life*(.78+.34*r[:,1]); tau=np.clip(q-np.linspace(0,min(L,.75*q+.02),m)[None]*(1+.0*r[:,:1]),0,None); ek=(1-np.exp(-k*tau))/k
         p=c+(d*sp)[:,None]*ek[...,None]; p[...,2]-=g*(tau-ek)/k; p[...,0]+=.55*tau**1.5*.6; u=np.clip(q/lf,0,1)[:,None]; b=np.linspace(1,0,m)[None]**(1.0 if L>.5 else 1.5); A=(1-np.clip((u-.52)/.48,0,1)**1.5)*(1+2.4*np.exp(-q*7))
+        if kind=='text': p[...,2]+=np.linspace(.75,-.75,m); b=np.ones((1,m))*.8   # the numbers hang there: each star stays a spark, not a point
         if gl: h=np.sin((r[:,2:3]*50+np.arange(m)[None]*7.3+np.floor(t*22)*(3.1+r[:,3:4])*2.7)*12.9)*.5+.5; A=A*(1-gl*np.clip(u*1.6-.1,0,1)+gl*np.clip(u*1.6-.1,0,1)*(h>.52)*2.0)
         hot=np.exp(-q*(3.2 if kind!='willow' else 1.8))[...,None] if 0 else np.exp(-q*3.0); mixk=np.clip(u*1.25-.05,0,1)[...,None]*(1-.0*b[...,None]); col_=C1*(1-mixk)+C2*mixk; col_=col_*(1-.6*hot)+np.array((1,.93,.80))*.6*hot; col_=np.broadcast_to(col_,(N,m,3))*(.35+.65*b[...,None]); s.add(p,w*(.55+.75*b)*(1-.35*u),col_*(b*A)[...,None]*3.0*e)
         if kind=='crackle' and u.max()>.5: z=(np.floor(t*30)+r[:,2]*97)*7.77; on=(np.sin(z*3.3)>.72); o=p[on,:1]; s.add(o+np.linspace(-.35,.35,m)[None,:,None]*np.array([1,0,.4]),2.4,np.broadcast_to(np.array((1,.95,.85))*5*e,(on.sum(),m,3))) if on.any() else None

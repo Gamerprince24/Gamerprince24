@@ -28,7 +28,7 @@ def a1(t,u):   # Everlight, tonight
     night(t); square(t); walkers(t); band(t); dol(u,(58,-122,50),(26,-84,33),(2,40,34),(0,48,30),26,hand=.6); d2('grade',mode='open'); d2('glow',(DIAL[0],DIAL[1]-3,DIAL[2]),r=16,k=.22,col=(1,.72,.36)); d2('fade',k=1-ss(t,0,.8))
 @sh(o0+3.55)
 def a2(t,u):   # children, and light on sticks
-    night(t,STREET); q=t-o0-3.3; square(t,.05,0,(0,-15,8.5)); band(t); x=-9.5+4.6*q
+    night(t,STREET); q=t-o0-3.3; square(t,.05,0,(-5,-17,13)); band(t); x=-9.5+4.6*q
     for i,(r,dx,dy) in enumerate(((TO[8],0,0),(TO[11],-2.7,1.5),(TO[9],-5.0,-.4),(TO[10],-7.4,1.1))): X0=x+dx; stroll(r,t,(X0-4.6*t*0-60,-13.4+dy),(X0+60,-13.4+dy),0.,60.,True,smile=1,open=.6); run(r,pi*(X0+30)/(3.9*r['sc'])); lift(r,.07*abs(cos(pi*(X0+30)/(3.9*r['sc'])))); P(r,'armU.L',2.75+.15*sin(t*9+i),-.10); P(r,'armL.L',.1); P(r,'head',0,0,-.85)
     bpy.context.view_layer.update(); [F.spark(t,at(r,'armL.L',(1.51,-1.5,2.05)),1.0,30,i+1) for i,r in enumerate((TO[8],TO[11]))]; alight(0,at(TO[8],'armL.L',(1.51,-1.6,2.3)),420,(1,.66,.28))
     shoot((x+1.2-1.5*u,-24.2,3.5),(x-1.9,-11,4.3),29); warm((x-1,-13.4,2.6),.55); d2('grade',mode='open')
@@ -55,7 +55,7 @@ m0=S_('@mems')
 def grass(x,y): return gh(x,y)
 @sh(m0)
 def b1(t,u):   # the first one up is the king of the hill
-    golden(t,ALL); q=t-m0; y=-157+6.0*q
+    golden(t,ALL); [setattr(o,'hide_render',True) for o in SETS['hill'] if o.name in('Bench7','HillRocks')]; q=t-m0; y=-157+6.0*q
     for r,dx,dy,sp in((KN,1.0,0,0),(KT,-2.0,1.6,1),(KM,2.6,2.8,2),(KL,-.6,4.2,3)): y_=-162.5-6.0*q+dy; x_=3.0+dx-.10*(y_+162)*-1; stroll(r,t,(x_,-120),(x_,-200),0.,0.,True); d=-120-y_; run(r,pi*d/(3.3*r['sc'])); put(r,x_,y_,gh(x_,y_),yaw=yw((0,0),(0,-1))); face(r,t,smile=1,open=.7 if r is not KL else .2)
     P(KN,'armU.L',2.7+.3*sin(t*11),.35); P(KN,'armL.L',.2); P(KT,'armU.L',1.6+.2*sin(t*9),.0); P(KT,'armU.R',1.6-.2*sin(t*9),.0); P(KT,'armL.L',.15); P(KT,'armL.R',.15); face(KT,t,wide=.5,open=.9); on(BOOK,KL,'armL.L',(1.50,-.62,2.35),RX(pi/2)@RZ(.3),.9)
     yk=-162.5-6.0*q; dol(u,(-4.0,yk-10.5,gh(-4,yk-10.5)+5.6),(-1.6,yk-10.5,gh(-2,yk-10)+5.0),(2.9,yk+1.5,gh(2,yk+2)+1.2),(2.9,yk+1.5,gh(2,yk+2)+1.1),23); warm((2,yk+1,gh(2,yk)+2),.5,1,(1,.80,.52),(1,.72,.40)); dust(t,(1,yk-3,gh(1,yk)-1),9,8,1.); d2('leak',k=1-ss(u,0,.28))
@@ -68,7 +68,7 @@ def b2(t,u):   # he meant to do that
     d2('dust',(x,y+.8,z+.2),q=(q-.55)/.7,r=1.6) if .55<q<1.25 else None; shoot((-2.6+.6*u,-170.0,z+3.2),(.55,-182.6,z+2.35),28); warm((.6,-182,z+2),.55,1,(1,.80,.52),(1,.72,.40)); dust(t,(1,-181,z-1),8,7)
 @sh(m0+4.75)
 def b3(t,u):   # one dumpling less
-    golden(t); q=t-m0-4.75; z=gh(0,-182); g=ss(q,.25,.62); fl=ss(q,.72,.9)
+    golden(t); [setattr(o,'hide_render',True) for o in SETS['hill'] if o.name=='HillRocks']; q=t-m0-4.75; z=gh(0,-182); g=ss(q,.25,.62); fl=ss(q,.72,.9)
     x=1.2; ta=yw((0,0),(-.6,1)); no=q>.92; stand(KT,t,x,-181.6,ta,B(t=(.02,0,0),h=(-.12,0,-.5*(1-ss(q,.85,1.05))+.7*ss(q,.85,1.05)),l=(.3,.1,0),r=(1.25*(1-ss(q,.6,.8))+.5,.05,0),el=.4,er=.8),z,smile=.8*(not no),open=.3 if q<.85 else .8,wide=float(q>.85),angry=.5*(q>1.1)) if q<1.0 else (run(KT,(q-1.0)*15),put(KT,x-(q-1.0)*6.6,-181.4,z,yaw=yw((0,0),(-1,0))),P(KT,'armU.R',1.7,.0),P(KT,'armL.R',.1),face(KT,t,angry=.7,open=.9))
     if q<.72: stand(KN,t,x-2.35+.45*g,-182.6,yw((0,0),(1,.42)),B(t=(.30*g,0,0),h=(-.12,0,.1),l=(.2,.1,0),r=(1.75*g+.2,-.10,0),el=.4,er=.35,a=(.35,.05),b=(-.35,.05),ka=.5,kb=.3,z=-.10),z,smile=.9,wide=.3)
     else: run(KN,(q-.72)*17); put(KN,x-1.9-(q-.72)*6.4,-182.3,z,yaw=yw((0,0),(-1,.06))); P(KN,'armU.R',2.6,.2); P(KN,'armL.R',.2); face(KN,t,smile=1,open=.85)
@@ -168,7 +168,7 @@ def t2(t,u):
 c0=S_('@cel')
 @sh(c0)
 def d6(t,u):   # dancing with people whose names they do not know
-    night(t,STREET,.95); walkers(t,-26,-40); band(t,0,-48.5,0.,0); ps=((TO[2],-3.6,-54.5,.4),(TO[12],3.7,-55.2,-.4),(TO[13],-4.0,-60.6,1.),(TO[0],4.2,-61.6,-1.)); [dance(r,t,x,y,a,i*1.57) for i,(r,x,y,a) in enumerate(ps)]; dance(TH,t,-1.9,-60.2,.1,.6,1.15); dance(NI,t,1.7,-59.4,-.1,2.3); dance(TO[8],t,-.2,-56.8,0,.2); [stroll(TO[i],t,p,q,3.6,ph,True,smile=1,open=.6) for i,p,q,ph in((9,(-5,-52),(5,-52),2.),(11,(5,-65.0),(-5,-65.5),2.5)) if 0]; stand(MI,t,4.4,-57.6,-.4,turn('stand',lx=1.35+.3*sin(t*13),lo=-.38,rx=1.35-.3*sin(t*13),ro=-.38,el=1.,er=1.),smile=1,open=.4); neck(); e=soft_(u); a=lerp(-.35,.30,e); shoot((sin(a)*15,-59-cos(a)*15.5,6.2),(0,-57.5,4.3),26); warm((0,-59,3.6),.75,1); CF.set(t,(0,-60,0),7,13,.12,.5); d2('grade',mode='fest')
+    night(t,STREET,.95); walkers(t,-26,-40); band(t,0,-48.5,0.,0); ps=((TO[2],-3.6,-54.5,.4),(TO[12],3.7,-55.2,-.4),(TO[13],-4.0,-60.6,1.),(TO[0],4.2,-61.6,-1.)); [dance(r,t,x,y,a,i*1.57) for i,(r,x,y,a) in enumerate(ps)]; dance(TH,t,-1.9,-60.2,.1,.6,1.15); dance(NI,t,1.7,-59.4,-.1,2.3); dance(TO[8],t,-.2,-56.8,0,.2); [stroll(TO[i],t,p,q,3.6,ph,True,smile=1,open=.6) for i,p,q,ph in((9,(-5,-52),(5,-52),2.),(11,(5,-65.0),(-5,-65.5),2.5)) if 0]; stand(MI,t,4.4,-57.6,-.4,turn('stand',lx=1.35+.3*sin(t*13),lo=-.38,rx=1.35-.3*sin(t*13),ro=-.38,el=1.,er=1.),smile=1,open=.4); neck(); e=soft_(u); a=lerp(-.20,.24,e); shoot((sin(a)*15,-59-cos(a)*15.5,6.2),(0,-57.5,4.3),26); warm((0,-59,3.6),.75,1); CF.set(t,(0,-60,0),7,13,.12,.5); d2('grade',mode='fest')
 @sh(c0+2.9)
 def d7(t,u):   # something hot, something sweet
     night(t,STREET,.95); walkers(t,-44,-60); q=t-c0-2.9; vendor(TO[4],t,8.7,-36.4,-pi/2,.5); stand(TO[10],t,4.0,-39.7,yw((4.0,-39.7),(6.2,-38.2)),B(t=(-.06,0,0),h=(-.22,0,0),l=(1.75,-.1,0),r=(1.75,-.1,0),el=.35,er=.35,z=.12*abs(sin(t*8))),smile=1,open=.6); steam(t,6.7,-37.9,3.6,1.1); dol(u,(-2.8,-38.9,4.9),(-2.0,-38.3,4.6),(7.0,-37.9,3.3),(7.0,-37.7,3.3),27); warm((6,-38,3.2),.65,-1); d2('grade',mode='fest')
@@ -190,7 +190,7 @@ def d10(t,u):   # the fourth star
     night(t,STREET,.85); q=t-q0; walkers(t,-30,-52,None,44); f=ss(q,.55,1.15); stand(MI,t,0,-66.,yw((0,0),(.10,-1)),B(t=(.04,0,0),h=(.32,0,0),l=(.78,-.30,0),r=(.78,-.30,0),el=.80,er=.80),smile=.35,sad=.35,blink=.3); bpy.context.view_layer.update(); p=V(mid(MI))+V((0,-.42,.52)); lay(PS[3],p,look((0,0,0),(.16,-.95,.42))@RZ(pi*f)@RY(.03*sin(t*2)),.50); shoot(p+V((.30-.10*u,-1.95+.15*u,.80)),p+V((0,0,.05)),38,dof=p,fst=1.0); key(p+V((-1.5,-1.8,2.2)),p,330,(1,.80,.52)); d2('grade',mode='fest')
 @sh(q0+2.15)
 def d11(t,u):   # and the hill, dark, over there
-    night(t,('town','far','land','hill','wild','lake'),.85); q=t-q0-2.15; lk=ss(q,.15,.65); stand(MI,t,0,-88.,yw((0,0),(-.25,-1)),B(t=(.02,0,0),h=(.26-.32*lk,0,.12*lk),l=(.72,-.30,0),r=(.72,-.30,0),el=.80,er=.80),smile=.3,sad=.55); bpy.context.view_layer.update(); lay(PS[3],V(mid(MI))+V((0,-.30,.40)),look((0,0,0),(0,-.80,.60))@RZ(pi),.42); neck(); walkers(t,-40,-76,None,44); cu(MI,u,-.62,-.44,6.2,40,.1,4.1); warm(head(MI),.75,1); d2('grade',mode='reun',k=.5)
+    night(t,('town','far','land','hill','wild','lake'),.85); q=t-q0-2.15; lk=ss(q,.15,.65); stand(MI,t,0,-88.,yw((0,0),(-.25,-1)),B(t=(.02,0,0),h=(.26-.32*lk,0,.12*lk),l=(.72,-.30,0),r=(.72,-.30,0),el=.80,er=.80),smile=.3,sad=.55); bpy.context.view_layer.update(); lay(PS[3],V(mid(MI))+V((0,-.30,.40)),look((0,0,0),(0,-.80,.60))@RZ(pi),.42); neck(); walkers(t,-40,-76,None,44); cu(MI,u,-.46,-.34,6.2,40,.1,4.1); warm(head(MI),.75,1); d2('grade',mode='reun',k=.5)
 # ================================================================ 4. the unexpected visitor
 l0=S_('@lio'); LW=B(t=(.02,0,0),h=(0,0,0))
 def liowalk(t,p,q,d,look_=0.,up=0.,**f):   # hands on the straps of his bag
@@ -200,7 +200,7 @@ def e1(t,u):   # one more face in the crowd
     night(t,STREET,.95); q=t-l0; walkers(t,-16,-40.5); liowalk(t,(.5,-40),(.5,-90),4+2.0*q,.25*sin(t*.9),.05,smile=.1); [stroll(TO[i],t,p,q_,1.9,ph,smile=.8) for i,p,q_,ph in((0,(3.6,-70),(3.6,-36),12.),(1,(-3.4,-36),(-3.4,-74),17.),(14,(-2.2,-76),(-2.2,-40),9.),(12,(4.8,-38),(4.8,-76),20.))]; dol(u,(2.4,-71,8.6),(1.2,-65.5,6.4),(.3,-44,4.9),(.4,-49,4.3),30); d2('grade',mode='reun',k=.6)
 @sh(l0+2.35)
 def e2(t,u):   # he remembers where everything is
-    night(t,STREET,.95); q=t-l0-2.35; x,y=liowalk(t,(.4,-56),(.4,-96),1.9*q,.55*sin(q*1.5-.4),.14,smile=.22,sad=.25); walkers(t,-24,-51); [stroll(TO[i],t,p,q_,1.9,ph,smile=.8) for i,p,q_,ph in((15,(-3.7,-68),(-3.7,-40),1.),(2,(4.0,-46),(4.0,-80),4.))]; shoot((2.1-.9*u,y-9.6,4.2),(x,y,4.1),35); warm((x,y,4.2),.8,1); d2('grade',mode='reun',k=.6)
+    night(t,STREET,.95); q=t-l0-2.35; x,y=liowalk(t,(.4,-56),(.4,-96),1.9*q,.55*sin(q*1.5-.4),.14,smile=.22,sad=.25); walkers(t,-24,-51); [stroll(TO[i],t,p,q_,1.9,ph,smile=.8) for i,p,q_,ph in((15,(-3.7,-68),(-3.7,-40),1.),)]; shoot((2.1-.9*u,y-9.6,4.2),(x,y,4.1),35); warm((x,y,4.2),.8,1); d2('grade',mode='reun',k=.6)
 CX=(-1.7,-91.0)
 def corner(t,q,**f): stand(LI,t,*CX,yw(CX,(1.4,-98.5)),B(t=(.03,0,0),h=(.10,.04*sin(t),.05*sin(t*.8)),l=(.30,-.18,0),r=(.30,-.18,0),el=1.55,er=1.50),**f)
 def cornercam(u): dol(u,(5.4,-100.0,4.5),(4.6,-99.6,4.3),(-1.9,-93.0,3.0),(-1.9,-93.0,3.0),29)
@@ -231,7 +231,7 @@ def e8(t,u):   # the paint is new. the words are not
     night(t,BACK); atsign(t,B(t=(.02,0,0),h=(.03,.05*ss(u,.3,.8),0),l=(.30,-.18,0),r=(.30,-.18,0),el=1.55,er=1.50)); dol(u,(20.3,-178.4,25.4),(19.2,-179.0,25.0),(16.0,-190,22.9),(16.2,-190,22.9),31); warm((16,-188,23),.65,-1); dust(t,(16,-187,20),7,7,.8); d2('grade',mode='reun')
 @sh(s0+.75)
 def e9(t,u):   # folded and unfolded a hundred times
-    night(t,BACK); atsign(t,B(t=(.05,0,0),h=(.32,0,0),l=(1.25,-.22,0),r=(1.25,-.22,0),el=.25,er=.25)); bpy.context.view_layer.update(); a=LI.rotation_euler.z; fw_=V((sin(a),-cos(a),0)); p=V(mid(LI))+fw_*.45+V((0,0,.10)); c=p+fw_*.16+V((0,0,2.75)); lay(DRAW,p,look(p,c)@RZ(pi),1.30); shoot(c+V((.12-.25*u,0,0)),p+fw_*.24+V((0,0,.05)),26,dof=p,fst=1.4); key(c+V((-1,1,1.5)),p,360,(1,.80,.54)); d2('grade',mode='reun')
+    night(t,BACK); atsign(t,B(t=(.05,0,0),h=(.32,0,0),l=(1.25,-.22,0),r=(1.25,-.22,0),el=.25,er=.25)); bpy.context.view_layer.update(); a=LI.rotation_euler.z; fw_=V((sin(a),-cos(a),0)); p=V(mid(LI))+fw_*.45+V((0,0,.10)); c=p+fw_*1.25+V((0,0,2.35)); lay(DRAW,p,look(p,c),1.30); shoot(c+V((.12-.25*u,0,0)),p+V((0,0,.05)),25,hand=.5,dof=p,fst=1.4); key(c+V((-1,1,1.5)),p,360,(1,.80,.54)); d2('grade',mode='reun')
 hs=S_('k2')
 @sh(hs-.95)
 def f1(t,u):   # a step in the grass
@@ -325,14 +325,14 @@ def h6(t,u): night(t,BACK,.95); four(t,{r:dict(v=UPV(t,i) if i%2==0 else None,sm
 @cnt(5)
 def h5(t,u): night(t,ALL); four(t,{r:dict(v=turn(SIT,hx=-.1),smile=1) for r in FOUR}); square(t,.5,1.); shoot((.8,-200.4,26.6),(0,-60,31),26); warm((0,-187,23),.35,-1); [d2('glow',(x,120,24),r=46,k=.42*bump(t,n0+5.05+i*.28,n0+5.15+i*.28,n0+5.3+i*.28,n0+5.95),col=c) for i,(x,c) in enumerate(((-30,(1,.62,.24)),(38,(.45,.55,1)),(2,(1,.35,.55))))]; d2('grade',mode='mid',k=.6)
 @cnt(4)
-def h4(t,u): q=t-n0-6; lm=.25+13*ss(q,.10,.75); night(t,STREET,1.,tlamp=lm); bells(t); square(t,.6,1.,(0,-20,4)); shoot((5.5-1.0*u,-14.5,5.6),(0,46,38),24); d2('glow',(DIAL[0],DIAL[1]-3,DIAL[2]),r=15,k=.45*ss(q,.15,.6),col=(1,.72,.36)); d2('grade',mode='mid',k=.7)
+def h4(t,u): q=t-n0-6; lm=.25+13*ss(q,.10,.75); night(t,STREET,1.,tlamp=lm); bells(t); square(t,.6,1.,(3.5,-12,7)); shoot((5.5-1.0*u,-14.5,5.6),(0,46,38),24); d2('glow',(DIAL[0],DIAL[1]-3,DIAL[2]),r=15,k=.45*ss(q,.15,.6),col=(1,.72,.36)); d2('grade',mode='mid',k=.7)
 TL=dict(tlamp=13)
 @cnt(3)
 def h3(t,u): night(t,BACK,.95); standing(t,0,SHOUT(t,3)); shoot((-1.2+.5*u,-166.2,24.2),(0,-181.6,23.4),22.5); warm((0,-181.6,23.4),.9,1); d2('grade',mode='mid',k=.5)
 @cnt(2)
 def h2(t,u): night(t,ALL,**TL); standing(t); square(t,.8,1.); dol(u,(.6,-192.5,24.6),(.4,-198.5,27.0),(0,-60,30),(0,-60,33),28); warm((0,-182,23),.35,-1); d2('grade',mode='mid',k=.8)
 @cnt(1)
-def h1(t,u): night(t,STREET,**TL); bells(t); square(t,.95,1.,(1.2,-13,6.0)); [cheers(TO[i],t,x,y,pi+.2*(-1)**i,i,h=.5) for i,x,y in((13,-1.2,-9.6),(12,2.3,-10.6),(8,.6,-11.8),(9,3.9,-12.6),(1,6.2,-8.8),(2,-4.4,-9.0))]; dol(u,(2.6,-20.6,3.4),(1.6,-19.8,3.8),(0,40,33),(0,40,37),24); d2('grade',mode='mid')
+def h1(t,u): night(t,STREET,**TL); bells(t); square(t,.95,1.,(1.2,-13,6.0)); [cheers(TO[i],t,x,y,pi+.2*(-1)**i,i,h=.5) for i,x,y in((13,-1.2,-9.6),(12,2.3,-10.6),(8,.6,-11.8),(9,5.4,-11.8),(1,6.2,-8.8),(2,-4.4,-9.0))]; dol(u,(2.6,-20.6,3.4),(1.6,-19.8,3.8),(0,40,33),(0,40,37),24); d2('grade',mode='mid')
 y0=S_('@hny')
 @sh(y0)
 def i1(t,u): night(t,BACK,.95); standing(t,.9); shoot((-.8,-165.4,23.0),(0,-181.4,23.9),22.5); warm((0,-181.6,23.6),1.0,-1); CF.set(t,(0,-181,19),9,14,.15,.6); d2('grade',mode='mid')
