@@ -1,4 +1,4 @@
-"""Score and every sound of ONE MORE NIGHT TOGETHER, made from nothing (no samples, no known tunes), timed to timing.json and plan.json, ducked under the voices -> $WORK/mix.wav
+"""Score and every sound of ONE MORE NIGHT TOGETHER, made from nothing (no samples, no known tunes; with $MUSIC set, the licensed tracks of MUSIC.md instead of the made score), timed to timing.json and plan.json, ducked under the voices -> $WORK/mix.wav
 One melody goes through the whole film: a piano hears it first, a guitar remembers it, strings run with it, and at midnight everybody plays it."""
 import os,sys,json; D_=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[D_+'/../film3',D_+'/../film']
 from kit import *
@@ -139,4 +139,18 @@ i=m_.index('[hush(b,CRASH'); j=m_.index('BIG=['); m_=m_[:i]+'[hush(b,x,y,l) for 
 i=m_.index('BIG=['); m_=m_[:i]+m_[m_.index('\n',i)+1:]
 i=m_.index('loud=np.interp('); m_=m_[:i]+'loud=np.interp(TM,*LOUD); '+m_[m_.index('dk=1/',i):]
 i=m_.index('dk=np.maximum(dk,.55*punch)'); m_=m_[:i]+'spk_=np.zeros(N); [spk_.__setitem__(slice(int((a-.05)*SR),int((b+.05)*SR)),1) for k,(a,b) in SPK]; punch*=1-.78*spk_; '+m_[i:]; assert 'd=7-' in m_; m_=m_.replace('d=7-','d=8.5-')   # a hit under a voice is felt, not in its way
+# ---- the real orchestra: with $MUSIC set, the licensed tracks of MUSIC.md take over from the made score, except in the count to midnight
+if os.environ.get('MUSIC'):
+    import subprocess
+    MS=os.environ['MUSIC']+'/'; CTM=S['@count']; HIT_=102.69-.05
+    def song(name,a,t0,t1,fi=.05,fo=.8,k=1.,g=1.):   # second a of the track sounds at t0; it plays until t1, k times as fast, as loud as the score was there
+        x=subprocess.run(['ffmpeg','-v','error','-ss','%.3f'%a,'-t','%.3f'%((t1-t0+fo)*k+.1),'-i',MS+name+'.mp3','-af','aresample=%d,asetrate=%d,aresample=%d'%(SR,round(SR*k),SR),'-f','f32le','-ac','2','-'],capture_output=True,check=True).stdout
+        x=np.frombuffer(x,'f4').reshape(-1,2).astype(float)[:int((t1-t0+fo)*SR)]; n=len(x); i=int(t0*SR); x=x[:N-i]; n=len(x); assert n>.98*min((t1-t0+fo)*SR,N-i),(name,n/SR)
+        q=tt(n/SR+.01)[:n]; x=x*(np.clip(q/fi,0,1)*np.clip((n/SR-q)/fo,0,1)**1.3)[:,None]; o=OLD[i:i+n]; x*=g*np.sqrt((o**2).mean()/(x**2).mean()); SONG[i:i+n]+=x; print('%-18s %6.1f-%6.1f  %.1f dB'%(name,t0,t0+n/SR,20*np.log10(np.sqrt((x**2).mean()))))
+    PLACE='''
+OLD=mu+mb*.66/.58; SONG=np.zeros_like(mu); own=((TM>CTM-1.5)&(TM<MID-.004)).astype(float); own=np.where(TM<CTM+.2,np.clip((TM-CTM+1.5)/1.7,0,1),own); mu*=own[:,None]; mb*=own[:,None]
+song('amberlight',0,0,b1,.6,.9); song('glow',0,b1-.25,c1+.4,.3,2.4); song('wanderlust',0,cel-15.69,d10,.05,1.6,g=1.1); song('resolutions',0,d10-.1,HS,.8,.05,g=1.15)
+song('resolutions',HIT_-(HIT-f4-.1),f4+.1,g4+1.0,1.8,1.6); song('where-stars-fall',220.57,MID,E,.004,.05,1.0071,g=1.1); mu+=SONG
+'''
+    i=m_.index("[hush(b,x,y,l)"); m_=m_[:i]+PLACE.lstrip()+m_[i:]
 exec(m_)
