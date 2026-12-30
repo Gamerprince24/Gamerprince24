@@ -28,7 +28,7 @@ def words(lines,size,font,gap,y0,wght=None):
 CD='CinzelDecorative-Black.ttf'; TI=words(['ONE MORE','NIGHT','TOGETHER'],[128,176,128],CD,1.02,250); TK=words(['KISHH CLIPS PRESENTS'],[40],'Cinzel.ttf',1.3,140,700)
 HN=words(['HAPPY','NEW YEAR'],[150,150],CD,1.05,470); YR=words(['2027!'],[330],CD,1.,850); KC=words(['KISHH CLIPS'],[84],'Cinzel.ttf',1.,1150,800); QT=words(["Here's to more memories,",'more laughter, and more','beautiful beginnings.'],[56]*3,'Cinzel.ttf',1.38,1330,600)
 SHO=words(['HAPPY','NEW YEAR!'],[190,190],CD,1.0,1400)
-def num(n): return words([str(n)],[560 if n<10 else 500],CD,1,1420)
+def num(n): return words([str(n)],[560 if n<10 else 500],'Cinzel.ttf',1,1420,900)   # its 1 is a one, not an I
 NUMS={n:num(n) for n in range(1,11)}
 def goldtx(M_,t,k,sweep):   # cast letters: bevel, a sweep of light, a glow, and a shadow that keeps them readable over fire
     b=cv2.GaussianBlur(M_,(0,0),3.5); gy=cv2.Sobel(b,cv2.CV_32F,0,1,ksize=3)*.9; gx=cv2.Sobel(b,cv2.CV_32F,1,0,ksize=3)*.5; v=.66+.34*np.cos((yy-900)/120)+.9*(gy+gx); s=np.exp(-((xx+yy*.35-sweep)/90)**2); c=np.clip(np.stack([.22+.40*v+.6*s,.56+.36*v+.4*s,.82+.28*v+.3*s],-1),0,1.1); m=cv2.resize(M_,(QX,QY),interpolation=cv2.INTER_AREA); return c,M_[...,None]*k,up(cv2.GaussianBlur(m,(0,0),5)*.9+cv2.GaussianBlur(m,(0,0),16)*.9)[...,None]*k,up(cv2.GaussianBlur(m,(0,0),22))[...,None]*k
