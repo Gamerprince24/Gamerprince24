@@ -30,7 +30,7 @@ while todo:
         try:
             j=half(J(n-1),J(n+1)); a,b=[cv2.imread('f7/%05d.jpg'%k) for k in(n-1,n+1)]; r=res(a,b)
             if r<38:
-                m=mid(a,b); t=f'f7/{n:05d}_mid.jpg'; cv2.imwrite(t,m,[cv2.IMWRITE_JPEG_QUALITY,95])
+                m=crisp(mid(a,b),a,b); t=f'f7/{n:05d}_mid.jpg'; cv2.imwrite(t,m,[cv2.IMWRITE_JPEG_QUALITY,95])
                 if not ex(n): json.dump(j,open('f7/%05d.json'%n,'w')); os.replace(t,'f7/%05d.jpg'%n)
         except No: pass
         print(n,round(r,1),int(0<=r<38),file=log,flush=True)

@@ -22,3 +22,6 @@ def res(a,b):   # how much the two halves disagree once they are laid over each 
     h,w=a.shape[:2]; o=globals().get('gx'),globals().get('gy'); gx,gy=[v.astype(np.float32) for v in np.meshgrid(np.arange(w),np.arange(h))]
     p,q=[cv2.cvtColor(i,cv2.COLOR_BGR2GRAY) for i in(a,b)]; F=D_.calc(p,q,None); B=D_.calc(q,p,None); f=rm(F,F,-.5); g=rm(B,B,-.5)
     d=cv2.absdiff(rm(a,f,-.5),rm(b,g,-.5)).max(2).astype(np.float32); d=cv2.resize(d,(w//12,h//12),interpolation=cv2.INTER_AREA); gx,gy=o; return float(np.sort(d.ravel())[-6:].mean())
+def crisp(m,a,b):   # two pictures laid over each other come out softer than either: bring back just the detail that was lost
+    z=lambda i:cv2.Laplacian(cv2.resize(cv2.cvtColor(i,cv2.COLOR_BGR2GRAY),None,fx=5/6,fy=5/6,interpolation=cv2.INTER_AREA),cv2.CV_32F).std()
+    q=lambda k:np.clip(cv2.addWeighted(m,1+k,o,-k,0),0,255); o=cv2.GaussianBlur(m,(0,0),1.1); w=(z(a)+z(b))/2; s0=z(m); s1=z(q(.4)); return q(float(np.clip(.4*(w-s0)/max(1e-3,s1-s0),0,.6)))
