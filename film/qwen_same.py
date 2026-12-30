@@ -1,6 +1,7 @@
 """One person says everything: Qwen3-TTS Base speaks each line in the voice of ONE recording, so that a character sounds the same in every line and every film.
 (qwen_voice.py invents the voice anew from words each time: good for finding a voice, not for keeping it.)
-usage: qwen_same.py LINES.json OUTDIR REF.wav "words of REF" [seeds]   LINES.json as for qwen_voice.py -> OUTDIR/id_seed.wav"""
+usage: qwen_same.py LINES.json OUTDIR REF.wav "words of REF" [seeds]   LINES.json as for qwen_voice.py -> OUTDIR/id_seed.wav
+The hero and the storyteller are shadow_voice.flac: "In this town, everyone had power. Everyone except me."  Always this file."""
 import sys,os,json,torch,soundfile as sf
 os.environ.setdefault('HF_HUB_DISABLE_XET','1')
 from qwen_tts import Qwen3TTSModel

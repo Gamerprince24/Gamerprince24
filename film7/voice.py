@@ -22,12 +22,11 @@ def take(k,who):
         while j<len(y) and e[j]==e[i]: j+=1
         out.append(y[i:j] if not e[i] or j-i<.44*SR else np.concatenate([y[i:i+int(.22*SR)],y[j-int(.22*SR):j]])); i=j
     y=np.concatenate(out); return y*.12*vol/np.sqrt((y[abs(y)>.05*abs(y).max()]**2).mean())
-KEEP=json.load(open(os.environ['KEEP'])) if os.environ.get('KEEP') else {}   # the timing of pictures that are already made: a new take is said in the old one's time
-def fit(k,y):
+KEEP=json.load(open(os.environ['KEEP'])) if os.environ.get('KEEP') else {}   # the timing of pictures that are already made: new takes begin when the old ones did
+def fit(k,y):   # said a little faster or slower where the old line was, never so much that it is heard; what is left over is a pause
     if y is None or k not in KEEP: return y
-    n=round((KEEP[k][1]-KEEP[k][0]+.09)*SR); q=len(y)/n; assert .8<q<1.25,(k,q)
-    z=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af','rubberband=tempo=%.5f'%q,'-f','f32le','-'],input=y.astype(np.float32).tobytes(),capture_output=True,check=True).stdout,np.float32).astype(float)
-    return np.pad(z,(0,max(0,n-len(z))))[:n]
+    q=len(y)/((KEEP[k][1]-KEEP[k][0]+.09)*SR); q=min(max(q,.93),1.16)
+    return np.frombuffer(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af','rubberband=tempo=%.5f'%q,'-f','f32le','-'],input=y.astype(np.float32).tobytes(),capture_output=True,check=True).stdout,np.float32).astype(float)
 def space(id):   # close beside you, a hill under the open sky, a street between houses
     if id[0]=='n': return .30,.03
     if id in('t1','k1','t2'): return .55,.10
@@ -36,18 +35,20 @@ TAIL={'@last':.9,'@open':.55,'@empty':.8,'@mems':.3,'@pull':.45,'@lio':.7,'@whol
 if __name__=='__main__':
     T={}; t=0.; Y=[]; miss=[]
     for l in L:
+        if KEEP and l[0][0]=='@': t=KEEP[l[0]][0]
         if l[0][0]=='@':   # a beat lasts as long as its pictures need, or as long as the storyteller does
             c=0.
             for id,words,_,m,off in N:
                 if m!=l[0]: continue
                 y=fit(id,take(id,'narr'))
                 if y is None: miss.append(id); y=np.zeros(int(SR*(.4+.062*len(words))))
-                t0=t+(c+float(off) if isinstance(off,str) else off); c=t0-t+len(y)/SR; T[id]=[round(t0+.03,3),round(t+c-.06,3)]; Y.append((t0,id,y))
+                t0=KEEP[id][0]-.03 if KEEP else t+(c+float(off) if isinstance(off,str) else off); assert t0>=t+c-.03,id; c=t0-t+len(y)/SR; T[id]=[round(t0+.03,3),round(t+c-.06,3)]; Y.append((t0,id,y))
+            if KEEP: d=KEEP[l[0]][1]-KEEP[l[0]][0]; assert c<=d+.02,(l[0],c,d); T[l[0]]=KEEP[l[0]]; t+=d; continue
             d=max(l[1],c+TAIL.get(l[0],.35)) if c else l[1]; c and print(l[0],round(d,2),'words end',round(c,2)); T[l[0]]=[round(t,3),round(t+d,3)]; t+=d; continue
-        id,who,words,_,gap=l; y=fit(id,take(id,who))
+        id,who,words,_,gap=l; t=KEEP[id][0]-.03 if KEEP else t; y=fit(id,take(id,who))
         if y is None: miss.append(id); y=np.zeros(int(SR*(.4+.068*len(words))))
-        T[id]=[round(t+.03,3),round(t+len(y)/SR-.06,3)]; Y.append((t,id,y)); t+=len(y)/SR+gap
-    LEN=round(t+.4,2); T['end']=LEN; dry=np.zeros(int(SR*(LEN+6))); wet=dry.copy()
+        T[id]=[round(t+.03,3),round(t+len(y)/SR-.06,3)]; Y.append((t,id,y)); t=KEEP[id][1]+.06+gap if KEEP else t+len(y)/SR+gap
+    LEN=round(t+.4,2); LEN=KEEP.get('end',LEN); T['end']=LEN; dry=np.zeros(int(SR*(LEN+6))); wet=dry.copy()
     for t0,id,y in Y: o=int(t0*SR); dry[o:o+len(y)]+=y; w=room(y,*space(id)); wet[o:o+len(w)]+=w[:len(wet)-o]
     out=np.tanh(wet[:int(LEN*SR)]*1.5)/1.5; out*=.89/max(1e-9,abs(out).max()); h=SR//60; e=np.sqrt(np.convolve(dry[:int(LEN*SR)]**2,np.ones(h*2)/(h*2),'same')[::h])
     sf.write(W+'/voice.wav',out,SR); json.dump(T,open(W+'/timing.json','w')); np.save(W+'/env.npy',(e/max(1e-9,np.percentile(e[e>0] if (e>0).any() else e+1,93))).clip(0,1).astype(np.float32))
