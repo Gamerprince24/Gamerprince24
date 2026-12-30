@@ -10,7 +10,7 @@ lio="Male, eighteen, American accent. Calm, soft-spoken, gentle light tenor voic
 ylio="A real eight year old boy, American accent. Small, soft, shy, sincere child's voice.",
 yniko="A real eight year old boy, American accent. Loud, cheeky, happy, excited child's voice.")
 # (id, who, words, direction, silence after) | ('@mark', least seconds): a beat grows if its narration needs more
-L=[('@open',17.0),('@empty',4.9),('@star',1.6),('@mems',11.6),('@draw',2.3),
+L=[('@open',15.7),('@empty',4.9),('@star',1.6),('@mems',11.0),('@draw',2.3),
 ('yl','ylio',"Promise me something. Even when we're old, we'll meet here.","Earnest, a little shy, a small pause between the two sentences.",.25),
 ('yn','yniko',"Even when we're a hundred!","Shouting with joy, laughing.",.12),
 ('@hands',2.5),('@back',3.1),
@@ -18,18 +18,18 @@ L=[('@open',17.0),('@empty',4.9),('@star',1.6),('@mems',11.6),('@draw',2.3),
 ('t1','theo',"That was definitely rigged.","Deadpan, offended, trying to keep his dignity.",.14),
 ('k1','niko',"You didn't even hit the target!","Laughing out loud while he says it, teasing his best friend.",.12),
 ('t2','theo',"The target moved!","Loud, outraged, ridiculous, voice going up.",.12),
-('@cel',9.7),('@fourth',3.6),
-('@lio',12.9),('@climb',2.5),
+('@cel',8.7),('@fourth',3.6),
+('@lio',11.7),('@climb',2.9),
 ('k2','niko',"Guys...?","One word, very quiet, breath caught in his throat, he cannot believe what he sees.",.10),
 ('@hush',1.5),
 ('m1','mira',"Lio?","One word, a trembling whisper full of hope, close to tears.",.45),
 ('o1','lio',"Did you really think I'd forget?","Quiet, tender, smiling, emotional, voice almost breaking.",.35),
 ('@hug',5.6),('@whole',4.9),
-('@sit',8.6),('@faces',8.4),('@chime',2.6),
+('@sit',8.6),('@faces',8.4),('@chime',2.2),
 ('@count',10.0),('@hny',3.0),('@sky',5.5),
 ('o2','lio',"Same place next year?","Soft, happy, a smile in the voice.",.18),
 ('k3','niko',"Obviously!","Bright, laughing, instantly, full of joy.",.10),
-('@pull',8.2),('@last',9.0),('@title',5.5)]
+('@pull',8.2),('@last',9.0),('@title',5.2)]
 # the storyteller. (id, words, direction, during which beat, seconds into it | '+x': x seconds after his last line)
 N=[('n1',"In this town, three friends were waiting for someone.","Mysterious and inviting, soft, slow, the first line of a film.",'@open',1.7),
 ('n2',"For years, four of them had welcomed every New Year together.","Warm, remembering.",'@open','+.42'),

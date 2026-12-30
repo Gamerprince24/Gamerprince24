@@ -29,7 +29,7 @@ A1=((69,1),(74,1.5),(76,.5),(78,1),(76,1),(74,1),(71,2),(71,1),(74,1.5),(76,.5),
 pno=lambda m,d: piano(m,max(1.6,d+1.2)); box=lambda m,d: mbox(m,1.8)
 # ================================================================ voices of the town
 def load(k):
-    try: x,s=sf.read(f'{CW}/{k}.wav')
+    try: x,s=sf.read(f'{CW}/{k}.mp3')
     except Exception: print('no crowd voice',k); return np.zeros(100)
     x=x if x.ndim==1 else x.mean(1); x=resample_poly(x,SR//1000,s//1000); e=np.nonzero(abs(x)>.04*abs(x).max())[0]; return norm(x[e[0]:e[-1]+1500])
 VC={(v,n):load(f'c{v}_{n}') for v in range(5) for n in range(11)}
