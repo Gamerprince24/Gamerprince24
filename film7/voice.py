@@ -4,8 +4,8 @@ import numpy as np,json,os,subprocess,soundfile as sf
 from script import L,N
 from scipy.signal import fftconvolve
 W=os.environ.get('WORK','.'); SR=44100; D=os.environ.get('TAKES',os.path.dirname(os.path.abspath(__file__))+'/takes')+'/'
-# pitch, tempo, loudness, extra. narr and niko are one throat: the hero's; the storyteller speaks lower and slower
-FX=dict(narr=(.95,1.06,.92,''),niko=(1,1.05,1.0,''),mira=(1,1.0,.95,''),theo=(1,1.06,1.0,''),lio=(1,1.0,.95,''),ylio=(1,1.05,.95,''),yniko=(1,1.05,1.0,''))
+# pitch, tempo, loudness, extra. narr and niko are one throat: the hero's. Their takes all come from one recording (../film/qwen_same.py) and are not bent here: bending is what makes one voice two
+FX=dict(narr=(1,1,.92,''),niko=(1,1,1.0,''),mira=(1,1.0,.95,''),theo=(1,1.06,1.0,''),lio=(1,1.0,.95,''),ylio=(1,1.05,.95,''),yniko=(1,1.05,1.0,''))
 def room(y,sec,wet,seed=1,lp=4000):   # a space: noise that dies away
     n=int(SR*sec*1.6); r=np.random.default_rng(seed); i=r.normal(size=n)*np.exp(-np.arange(n)/SR*6.9/sec); k=np.exp(-np.arange(200)/SR*lp*2); i=fftconvolve(i,k/k.sum())[:n]; i[:int(.012*SR)]*=.2; i/=np.sqrt((i**2).sum()); w=fftconvolve(y,i); w[:len(y)]+=0; o=w*wet; o[:len(y)]+=y; return o
 def take(k,who):
@@ -22,6 +22,12 @@ def take(k,who):
         while j<len(y) and e[j]==e[i]: j+=1
         out.append(y[i:j] if not e[i] or j-i<.44*SR else np.concatenate([y[i:i+int(.22*SR)],y[j-int(.22*SR):j]])); i=j
     y=np.concatenate(out); return y*.12*vol/np.sqrt((y[abs(y)>.05*abs(y).max()]**2).mean())
+KEEP=json.load(open(os.environ['KEEP'])) if os.environ.get('KEEP') else {}   # the timing of pictures that are already made: a new take is said in the old one's time
+def fit(k,y):
+    if y is None or k not in KEEP: return y
+    n=round((KEEP[k][1]-KEEP[k][0]+.09)*SR); q=len(y)/n; assert .8<q<1.25,(k,q)
+    z=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af','rubberband=tempo=%.5f'%q,'-f','f32le','-'],input=y.astype(np.float32).tobytes(),capture_output=True,check=True).stdout,np.float32).astype(float)
+    return np.pad(z,(0,max(0,n-len(z))))[:n]
 def space(id):   # close beside you, a hill under the open sky, a street between houses
     if id[0]=='n': return .30,.03
     if id in('t1','k1','t2'): return .55,.10
@@ -34,11 +40,11 @@ if __name__=='__main__':
             c=0.
             for id,words,_,m,off in N:
                 if m!=l[0]: continue
-                y=take(id,'narr')
+                y=fit(id,take(id,'narr'))
                 if y is None: miss.append(id); y=np.zeros(int(SR*(.4+.062*len(words))))
                 t0=t+(c+float(off) if isinstance(off,str) else off); c=t0-t+len(y)/SR; T[id]=[round(t0+.03,3),round(t+c-.06,3)]; Y.append((t0,id,y))
             d=max(l[1],c+TAIL.get(l[0],.35)) if c else l[1]; c and print(l[0],round(d,2),'words end',round(c,2)); T[l[0]]=[round(t,3),round(t+d,3)]; t+=d; continue
-        id,who,words,_,gap=l; y=take(id,who)
+        id,who,words,_,gap=l; y=fit(id,take(id,who))
         if y is None: miss.append(id); y=np.zeros(int(SR*(.4+.068*len(words))))
         T[id]=[round(t+.03,3),round(t+len(y)/SR-.06,3)]; Y.append((t,id,y)); t+=len(y)/SR+gap
     LEN=round(t+.4,2); T['end']=LEN; dry=np.zeros(int(SR*(LEN+6))); wet=dry.copy()
