@@ -45,7 +45,7 @@ This is why two renderers can work on one film, why a crash costs nothing, and w
 
 ## Showing and hiding
 
-`show('starhole')` shows one place and hides all others; people and effects are hidden until something places them this frame (`me(...)`, `.set(...)`, `.burst(...)`). A film can hold ten places at no cost to the pictures that do not use them, only memory. `USE` in `film.py` picks which finished places of older films are built at all: leave out what you do not need.
+`show('starhole')` shows one place and hides all others; people and effects are hidden until something places them this frame (`me(...)`, `.set(...)`, `.burst(...)`). A film can hold ten places at no cost to the pictures that do not use them, only memory. `USE` in `film.py` picks which finished places of older films are built at all: leave out what you do not need. `CAST` next to it does the same for people: only those you name are kept (`'AZ'` Azrael, `'SE'` Seraphiel, `'LY'` Lyra, `'SO'` the angel, `'VI'` villagers). Forgetting it gives `StructRNA of type Object has been removed`. Malachor and the hero's mantle are made by `cast8.malachor()` and `cast8.risen()`.
 
 ## Lists the film fills
 
@@ -62,7 +62,7 @@ When you borrow by text (`s[s.index('A'):s.index('B')]`), assert that the marker
 
 ## Adding to the studio
 
-- New person: function in `world.py` or a `cast.py`, returns a rig; `KB=cast(newman(),1.0)`; use `me2`-style helper or `body/pose/face` directly. Guide 5.
+- New person: function in `world.py` or a `cast.py`, returns a rig; `KB=cast(newman(),1.0)`; then `pose(KB,alive(...))`, `put(KB,x,y,yaw=...)`, `face(KB,t,...)` in each shot (look at `me` in `film9/moods9.py`). Guide 5.
 - New place: `M=C.Mesh(); ...; put(M,'Name','place',(x,y,z),turn)`; mood in `MD`. Guide 6.
 - New effect: first try to combine the fifteen that exist. Guide 9.
 

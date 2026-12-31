@@ -75,7 +75,7 @@ Never simply move somebody across the ground in a standing pose. If a cut lands 
 - Keep the line between the two people. If A is left of B he stays left, until one shot shows him crossing.
 - Distance changes all the time: far, close, thrown apart, dash.
 - One shot = one idea. .3 to .9 s each, but after three quick ones, one wide shot that shows where everybody is.
-- A blow must **reach**: compute the target point from the enemy (`chest(KB)`) and place the attacker so that the fist gets there at `HIT`. Print the distance; under .3 is contact.
+- A blow must **reach**: compute the target point from the enemy (`chest(KB)`) and place the attacker so that the fist gets there at `HIT`. Print the distance; under .5 is contact.
 - Teleports: afterimages, a blade of light, air sucked in where he left, 3 to 5 empty pictures, dust where he arrives, and then the hit. Fast, but the eye must be able to follow.
 
 ## Facing

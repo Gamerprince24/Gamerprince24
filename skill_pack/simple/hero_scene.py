@@ -16,7 +16,7 @@ here = os.path.dirname(os.path.abspath(bpy.context.space_data.text.filepath if g
 HERO = HERO or next((p for p in (here + '/hero.blend', here + '/../character/hero.blend', here + '/../../character/hero.blend') if os.path.exists(p)), '')
 assert os.path.exists(HERO), 'Set HERO at the top of the script to the place where hero.blend is'
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-SC = bpy.context.scene; SC.timeline_markers.clear(); SC.render.fps = 60; SC.render.resolution_x, SC.render.resolution_y = 1080, 1920; SC.render.engine = 'BLENDER_EEVEE'; SC.view_settings.exposure = .2
+SC = bpy.context.scene; SC.timeline_markers.clear(); SC.render.fps = 60; SC.render.resolution_x, SC.render.resolution_y = 1080, 1920; SC.render.engine = 'BLENDER_EEVEE'; SC.view_settings.view_transform = 'Standard'; SC.view_settings.exposure = -.15   # Standard keeps gold gold; the usual AgX turns it to salmon
 
 def F(seconds): return int(round(seconds * 60)) + 1                 # seconds -> frame
 
@@ -83,7 +83,7 @@ def curves(o):
     if not a: return []
     return [c for l in a.layers for st in l.strips for b in st.channelbags for c in b.fcurves]
 def mat(name, col, rough=.6, metal=0., glow=0.):
-    m = bpy.data.materials.new(name); m.use_nodes = True; i = m.node_tree.nodes['Principled BSDF'].inputs; i['Base Color'].default_value = (*col, 1); i['Roughness'].default_value = rough; i['Metallic'].default_value = metal; i['Emission Color'].default_value = (*col, 1); i['Emission Strength'].default_value = glow; return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; i = m.node_tree.nodes['Principled BSDF'].inputs; i['Base Color'].default_value = (*col, 1) if not glow else (0, 0, 0, 1); i['Roughness'].default_value = rough; i['Metallic'].default_value = metal; i['Emission Color'].default_value = (*col, 1); i['Emission Strength'].default_value = glow; return m
 def stone(name, a, b, crack=None, scale=.4):                            # patches, grain, joints that can glow
     m = mat(name, a, .8); t = m.node_tree; N = t.nodes.new; L = t.links.new; P_ = t.nodes['Principled BSDF']; g = N('ShaderNodeNewGeometry'); n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = 6; L(g.outputs['Position'], n.inputs['Vector']); r = N('ShaderNodeValToRGB'); r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = .35, .65; r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (*a, 1), (*b, 1); L(n.outputs[0], r.inputs[0])
     v = N('ShaderNodeTexVoronoi'); v.feature = 'DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value = scale; L(g.outputs['Position'], v.inputs['Vector']); q = N('ShaderNodeMapRange'); q.inputs['From Max'].default_value = .022; L(v.outputs[0], q.inputs[0]); x = N('ShaderNodeMix'); x.data_type = 'RGBA'; x.inputs[6].default_value = (*(c * .12 for c in a), 1); L(q.outputs[0], x.inputs[0]); L(r.outputs[0], x.inputs[7]); L(x.outputs[2], P_.inputs['Base Color'])
@@ -115,7 +115,7 @@ def shot(t0, t1, p0, p1, aim0, aim1=None, lens=30, hand=.4, hits=()):
     SC.frame_end = max(SC.frame_end if len(SHOTS_) > 1 else 1, F(t1) - 1); return c
 def blast(sec, at, col=(1, .5, .08), size=1., floor=0., pieces=40, sparks=60, m=None, seed=3):
     """one hit: core, two rings, sparks, stones, light. Everything starts at contact and dies at its own speed"""
-    q = random.Random(seed); at = V(at); glow = mat('Blast', col, glow=5); core = mat('Core', tuple(min(1, c * .4 + .6) for c in col), glow=9); m = m or mat('Debris', (.25, .24, .26), .9)
+    q = random.Random(seed); at = V(at); n0 = len(SC.objects); glow = mat('Blast', col, glow=1.4); core = mat('Core', tuple(min(1, c * .5 + .5) for c in col), glow=2.6)   # more light than this and every colour turns to cream; m = m or mat('Debris', (.25, .24, .26), .9)
     b = lathe('Flash', [(sin(pi * i / 12), -cos(pi * i / 12)) for i in range(13)], core, at); only(b, sec, sec + .24); [key(b, 'scale', sec + t, (k * size,) * 3) for t, k in ((0, .5), (.05, 1.7), (.24, .01))]
     for dl, r, flat in ((0, 11, 1), (.06, 7, 0), (.15, 17, 1)):
         o = lathe('Ring', [(1, -.03), (1.05, 0), (1, .03), (.95, 0), (1, -.03)], glow, (at.x, at.y, floor + .15) if flat else at, 64, (0, 0, 0) if flat else (pi / 2, 0, 0)); only(o, sec + dl, sec + dl + .5)
@@ -126,6 +126,21 @@ def blast(sec, at, col=(1, .5, .08), size=1., floor=0., pieces=40, sparks=60, m=
         r = q.uniform(.12, .5) * size; o = box('Stone', (r, r * 1.2, r * .9), m, at, bevel=.03); v = V((q.uniform(-9, 9), q.uniform(-9, 9), q.uniform(4, 14))) * size ** .5; only(o, sec, 9999)
         for k in range(0, 17): t = k * .08; p = at + v * t; p.z = max(floor + r / 2, p.z - 14 * t * t); key(o, 'location', sec + t, p); key(o, 'rotation_euler', sec + t, (v.x * min(t, .9), v.y * min(t, .9), 0))
     l = lamp(at + V((0, 0, 1)), 0, col, 1.); [(setattr(l.data, 'energy', e), l.data.keyframe_insert('energy', frame=F(sec + t))) for t, e in ((-.02, 0), (0, 9000 * size), (.6, 0))]
+    for o in list(SC.objects)[n0:]:
+        if o.name[:5] != 'Stone': o.visible_shadow = False                # light throws no shadow
+def impact(sec, who, frames=4, paper=(1, .90, .74), ink=(0, 0, 0)):
+    """the drawn picture at contact: everything leaves except `who` (a list of bodies), black on paper, with speed lines. Call it LAST, start blast() at sec + frames/60"""
+    f0, f1 = F(sec), F(sec) + frames; cam = next(m.camera for m in sorted((m for m in SC.timeline_markers if m.camera), key=lambda m: -m.frame) if m.frame <= f0)
+    for o in list(SC.objects):
+        if o in who or o.type in ('CAMERA', 'ARMATURE'): continue
+        for w in ('hide_render', 'hide_viewport'):
+            c = next((c for c in curves(o) if c.data_path == w), None); was = bool(c.evaluate(f0 - 1)) if c else getattr(o, w); then = bool(c.evaluate(f1)) if c else was
+            for f, v in ((f0 - 1, was), (f0, True), (f1, then)): setattr(o, w, v); o.keyframe_insert(w, frame=f)
+    b = SC.world.node_tree.nodes['Background'].inputs[1]; e = b.default_value
+    for f, v in ((f0 - 1, e), (f0, 0), (f1 - 1, 0), (f1, e)): b.default_value = v; b.keyframe_insert('default_value', frame=f)
+    q = random.Random(5); P_ = mat('Paper', paper, 1, glow=1.6); I_ = mat('InkLine', ink, 1); vs, fs = [], []
+    for i in range(60): a, w, n = q.uniform(0, 6.283), q.uniform(.01, .05), q.uniform(7, 17); k = len(vs); vs += [(n * cos(a), n * sin(a), 0), (60 * cos(a - w), 60 * sin(a - w), 0), (60 * cos(a + w), 60 * sin(a + w), 0)]; fs.append((k, k + 1, k + 2))
+    for n, v, f, m, z in (('PaperCard', [(-90, -90, 0), (90, -90, 0), (90, 90, 0), (-90, 90, 0)], [(0, 1, 2, 3)], P_, -41), ('SpeedLines', vs, fs, I_, -40)): o = mesh(n, v, f, m, (0, 0, z)); o.parent = cam; only(o, (f0 - 1) / 60, (f1 - 1) / 60)
 # =============================================================== PART 2: THE SCENE (this is what changes). Say it as: place, light, people, shots, effects
 q = random.Random(7)                                                     # always a fixed seed
 floor = stone('Floor', (.10, .10, .15), (.17, .17, .25), (1, .24, .02)); marble = stone('Marble', (.45, .45, .55), (.68, .68, .78), None, .25); gold = mat('Gold', (1, .62, .18), .25, .95)
@@ -135,15 +150,16 @@ for i in range(12):                                                      # a rin
     if sin(a) < -.8: continue                                            # nothing may stand where the camera stands
     lathe('Column', [(1.9, 0), (1.9, .6), (1.4, .9), (1.3, 1.2), (1.15, h - .3), (q.uniform(.5, 1.1), h), (0, h - .5)], marble, (cos(a) * 17, sin(a) * 17, 0), rot=(0, 0, a)); lathe('Band', [(1.32, 1.7), (1.45, 1.9), (1.32, 2.1)], gold, (cos(a) * 17, sin(a) * 17, 0))
 for i in range(70): a, r, k = q.uniform(0, 6.28), q.uniform(8, 45), q.uniform(.2, 1.2); box('Rubble', (k, k * q.uniform(.6, 1.3), k * .7), marble, (cos(a) * r, sin(a) * r, k * .25), (q.uniform(-.4, .4), q.uniform(-.4, .4), a), .08)
-star = lathe('Star', [(0, -1), (.5, -.35), (.62, 0), (.5, .35), (0, 1)], mat('StarLight', (1, .55, .1), .2, glow=4), (0, 4, 2.8), 8); key(star, 'rotation_euler', 0, (0, 0, 0)); key(star, 'rotation_euler', 4, (0, 0, 3))
+star = lathe('Star', [(0, -1), (.5, -.35), (.62, 0), (.5, .35), (0, 1)], mat('StarLight', (1, .42, .05), .2, glow=1.5), (0, 4, 2.8), 8); key(star, 'rotation_euler', 0, (0, 0, 0)); key(star, 'rotation_euler', 4, (0, 0, 3))
 sky((.34, .16, .30), (.015, .02, .08), .8); sun((.9, .2, .6), 1.4, (.62, .70, 1)); lamp((0, 4, 3.5), 700, (1, .6, .2), .6); lamp((-6, 8, 7), 1500, (1, .7, .35), 4, (0, 0, 3)); lamp((5, -7, 6), 500, (.6, .7, 1), 4, (0, 0, 3.5))
 
 HIT = 5.0; h = Hero()
 h.walk(0, 2.6, (0, -14), (0, -3)); h.at(3.0, 'stand', 0, -3, 0, pi); h.face(0); h.face(3.6); h.blink(3.2)
 h.at(3.7, 'stand', 0, -3, 0, pi); h.at(4.35, 'wind', 0, -2.6, 0, pi, 'o'); h.at(HIT - .10, 'wind', 0, -2.6, 0, pi); h.at(HIT, 'punch', 0, 1.2, 0, pi, 'i'); h.at(HIT + .6, 'punch', 0, 1.3, 0, pi); h.at(HIT + 1.5, 'stand', 0, 1.3, 0, pi); h.face(4.2, angry=1); h.face(HIT, angry=1, open=.6, frown=.3); h.face(HIT + 1.4, angry=.4, smile=.2, lit=1)
-only(star, 0, HIT); blast(HIT, (0, 3.6, 2.8), m=marble)
+only(star, 0, HIT); blast(HIT + 4 / 60, (0, 3.6, 2.8), m=marble)
 shot(0, 2.6, (5, -22, 2.2), (3.5, -20, 3.4), (0, 2, 6), lens=24)          # where, and how small he is
 shot(2.6, 3.7, (2.1, 1.4, 4.0), (1.5, 1.6, 4.0), (0, -3, 4.3), lens=42)   # his face
 shot(3.7, 4.8, (4.6, 3.4, 2.0), (4.0, 2.9, 1.8), (0, -2, 3.4), lens=30)   # the wind-up, from the side where no arm hides him
 shot(4.8, 7.0, (-11, 2.5, 1.7), (-13, 3.2, 2.6), (0, .6, 3.6), (0, 1.8, 3.4), lens=26, hits=(HIT,))   # the blow, side on
+impact(HIT, [h.body])                                                    # always after everything else exists
 SC.render.filepath = '//hero_scene.mp4' if False else '//frames/'; SC.render.image_settings.file_format = 'JPEG'; SC.frame_set(1); print('READY', SC.frame_end, 'frames')

@@ -43,6 +43,7 @@ Read this once before each film. Each line cost hours.
 | `KeyError 'end'` when going through times | `T['end']` is a number, the others are pairs |
 | shot missing signs in the frozen copy | copy pictures too |
 | object not found in a list | names differ; `assert len(list)` after collecting |
+| `StructRNA of type Object has been removed` | the person was left out to save memory: name them in `CAST` in `film.py` |
 | things vanish after importing a module | module clears the scene: import first |
 | a helper drew into a shared array | give back copies |
 

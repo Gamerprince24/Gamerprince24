@@ -1,6 +1,6 @@
 # 18. Cookbook
 
-Inside `shots.py` (hero rig `KA`). Copy, then change numbers.
+Inside `shots.py`. `KA` is the hero, `KE` stands for your enemy (`KE=AZ`, Azrael, or a new one; with `CAST=('AZ','VI')` in `film.py` for the people of older films). `x,y` where he stands, `ex,ey` where the enemy stands. Copy, then change numbers.
 
 **A new film**
 ```
@@ -68,9 +68,19 @@ HUSH.append((A_,HIT-.06,HIT-.004,.0)); BIG.append(HIT)
 i=int(u*7.99); a=i*pi/4; c=head(KA); shoot((c.x+sin(a)*8,c.y-cos(a)*8,3.2),tuple(c),34)      # look .06,.18,.31,.43,.56,.68,.81,.93 shotname
 ```
 
-**Does the lens hit something?** `h=SC.ray_cast(bpy.context.view_layer.depsgraph,V(cam_pos),(V(face)-V(cam_pos)).normalized())` → the first object hit must be the person.
+**Does the lens see the face?** Put this in `shots.py`, call it at the end of a shot during `dry`:
+```python
+def sees(p,q):   # name of the first thing between lens p and point q that will be drawn
+    p,q=V(p),V(q); d=(q-p).normalized(); bpy.context.view_layer.update()
+    for _ in range(40):
+        ok,h,_n,_i,o,_m=SC.ray_cast(bpy.context.view_layer.depsgraph,p,d)
+        if not ok or (h-p).length>(q-p).length: return None
+        if not o.hide_render: return o.name
+        p=h+d*.02
+print(sees(cam.location,head(KA)))      # should be the person's own body, or None
+```
 
-**Distance of a blow:** `print((fist(KA)-chest(KE)).length)` at `HIT`: under .3.
+**Distance of a blow:** `print((fist(KA)-chest(KE)).length)` at `HIT`. Move the attacker's end position nearer until it is under .5.
 
 **One of thirty people:** `r=VI[i%7]; pose(r,alive('stand',t+i*1.3,r)); put(r,x,y,yaw=yaw,sc=r['sc']); face(r,t,wide=.4)`
 
