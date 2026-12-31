@@ -154,7 +154,7 @@ def frame(f):
     t=f/FPS
     s=int(round(src(t)*FPS)); s=s if os.path.exists(f'{D}/{s:05d}.jpg') else f; im=cv2.imread(f'{D}/{s:05d}.jpg'); shot,L=json.load(open(f'{D}/{s:05d}.json')); im=cv2.resize(im,(X,Y),interpolation=cv2.INTER_AREA if im.shape[0]>Y else cv2.INTER_LANCZOS4) if im.shape[0]!=Y else im; p=draw(L,t,f)
     if f in INK and os.path.exists(f'{D}/{f:05d}.png'):
-        st,jj,nn=INK[f]; h=1 if nn<4 else 2 if nn<9 else 3; j=(jj//h)%3; ink=cv2.imread(f'{D}/{f:05d}.png',cv2.IMREAD_UNCHANGED); ink=cv2.resize(ink,(X,Y),interpolation=cv2.INTER_AREA if ink.shape[0]>Y else cv2.INTER_CUBIC) if ink.shape[0]!=Y else ink; return (impact(im,ink,st if jj//h<3 else dict(gold='black',fire='black',white='gold',black='gold',crimson=('black','fire')[(jj//h//3)%2])[st],j,p.hit or (X/2,Y*.42),f-jj%h)*255+.5).astype(np.uint8)
+        st,jj,nn=INK[f]; h=1 if nn<4 else 2 if nn<9 else 3; j=(jj//h)%3; ink=cv2.imread(f'{D}/{f:05d}.png',cv2.IMREAD_UNCHANGED); ink=cv2.resize(ink,(X,Y),interpolation=cv2.INTER_AREA if ink.shape[0]>Y else cv2.INTER_CUBIC) if ink.shape[0]!=Y else ink; return (impact(im,ink,st if jj//h<3 else dict(gold='black',fire='black',white='gold',black='gold',purple='black',clash='black',blue='black',crimson=('black','fire')[(jj//h//3)%2])[st],j,p.hit or (X/2,Y*.42),f-jj%h)*255+.5).astype(np.uint8)
     if p.bend: im=cv2.remap(im,xx+up(p.dx),yy+up(p.dy),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
     g=im.astype(np.float32)/255
     if p.over is not None: a=cv2.GaussianBlur(p.al,(0,0),1.1).astype(np.float32)[...,None]/255; lum=float(np.clip(g.mean()*2.4,.35,1.1)); g=g*(1-a)+cv2.GaussianBlur(p.over,(0,0),1.1).astype(np.float32)/255*lum*a
