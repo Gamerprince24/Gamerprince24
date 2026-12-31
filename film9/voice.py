@@ -5,6 +5,7 @@ _s=importlib.util.spec_from_file_location('voice6',D_+'/../film6/voice.py'); v=i
 v.FX.update(aeron=(1,1,1.0,''),narr=(1,1,.92,''),varkaz=(.90,1.06,1.15,'dark'),voice=(.92,1.0,.95,'ghost'),captain=(.95,1.03,1.0,''),messenger=(1.06,1.0,.95,''),guard=(.93,1.03,1.05,''),elder=(.97,1.0,.98,''),scout=(1.0,1.0,.95,''))
 def space(id):   # a broken temple under the sky, the mouth of a storm, a cliff in open air, a hall as deep as a mountain
     if id[0]=='n': return .30,.03
+    if id=='u2': return 3.0,.38   # it speaks over a storm
     if id[0]=='u': return 4.5,.85
     if id in('c1','m1','v1','v2','v3'): return 3.6,.26
     if id in('k1','k2','k3'): return 2.4,.17

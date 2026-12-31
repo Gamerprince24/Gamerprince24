@@ -58,6 +58,6 @@ N=[('n1',"In this world, Heaven ruled above, Hell ruled below, and humanity live
 ('n8',"But the moment Aeron stepped into the Abyss, something ancient had already felt his arrival.","Tense, quickening, then dropping to a cold hush.",'@felt',.15),
 ('n9',"Deep within the fortress, the ruler of Hell felt a presence he had not sensed since the forgotten war.","Slow, ominous, close to the ear.",'@deep',.10)]
 FIXED=('@black',)   # beats that do not stretch when the film is fitted to LENGTH
-LENGTH=165.
+LENGTH=170.
 LINES=[q for l in L for q in([l] if l[0][0]!='@' else [(i,'narr',w,d,0) for i,w,d,m,_ in N if m==l[0]])]
 if __name__=='__main__': json.dump([[i,w,ACT+d,VO[who]] for i,who,w,d,_ in LINES],open(sys.argv[2],'w')); print(len(LINES),'lines, beats',round(sum(l[1] for l in L if l[0][0]=='@'),1),'gaps',round(sum(l[4] for l in LINES),1))
