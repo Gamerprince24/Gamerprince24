@@ -136,7 +136,7 @@ for t,s,n in[(h if len(h)==3 else (*h,3)) for h in HT.values()]:
 if __name__=='__main__':
     json.dump(dict(ink=INK,hits={k:(v[0],v[2] if len(v)==3 else 3) for k,v in HT.items()},shots=[(round(a,3),f.__name__) for a,f in SH],beats=BEATS,marks=MARKS_T),open(W+'/plan.json','w'))
     # a third off every picture's drawing time: solid things need no see-through test in the shadow pass, flames throw no shadow, nothing needs a shadow finer than a centimetre
-    R.use_persistent_data=True; bpy.data.objects['Sun'].data.shadow_maximum_resolution=.01; clear_=lambda m:not m.node_tree or any(n.type in('BSDF_TRANSPARENT','GROUP','BSDF_GLASS') or n.type=='BSDF_PRINCIPLED' and (n.inputs['Alpha'].is_linked or n.inputs['Alpha'].default_value<1) for n in m.node_tree.nodes)
+    bpy.data.objects['Sun'].data.shadow_maximum_resolution=.01; clear_=lambda m:not m.node_tree or any(n.type in('BSDF_TRANSPARENT','GROUP','BSDF_GLASS') or n.type=='BSDF_PRINCIPLED' and (n.inputs['Alpha'].is_linked or n.inputs['Alpha'].default_value<1) for n in m.node_tree.nodes)
     for m in bpy.data.materials: m.use_transparent_shadow=m.use_transparent_shadow and clear_(m)
     for o in SC.objects:
         if o.type=='MESH' and any(q.material and q.material.name.startswith('f_fire') for q in o.material_slots): o.visible_shadow=False
