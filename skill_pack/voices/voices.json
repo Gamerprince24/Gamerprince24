@@ -1,0 +1,58 @@
+{
+ "aeron": {
+  "recording": "shadow.flac",
+  "description": "THE HERO. Shadow. Male, mid twenties, American accent. Low, dark, slightly husky voice with a little breath in it."
+ },
+ "narr": {
+  "recording": "shadow.flac",
+  "description": "THE STORYTELLER. The same person as the hero, always. Close to the microphone."
+ },
+ "azrael": {
+  "recording": "azrael.flac",
+  "description": "Angel of war. Late thirties, British. Very deep, rough, powerful chest voice, proud, amused, dangerous."
+ },
+ "sera": {
+  "recording": "seraphiel.flac",
+  "description": "Ruler of heaven. Forties, refined British. Smooth, deep, quiet, cold elegance, never shouts."
+ },
+ "soldier": {
+  "recording": "soldier.flac",
+  "description": "Young soldier of heaven. Twenties, British. Respectful, tense, clear."
+ },
+ "voice": {
+  "recording": "spirit.flac",
+  "description": "The unknown spirit. Ageless, very soft, deep, slow, breathy whisper."
+ },
+ "varkaz": {
+  "recording": "varkaz.flac",
+  "description": "King of the abyss. Ageless, British. Extremely deep, slow, resonant bass, calm even in anger."
+ },
+ "lyra": {
+  "recording": "lyra.flac",
+  "description": "Childhood friend. Female, early twenties, American. Bright, warm, a smile in it."
+ },
+ "captain": {
+  "recording": "captain.flac",
+  "description": "Captain of the abyss. Forties, gravelly, disciplined, respectful."
+ },
+ "messenger": {
+  "recording": "messenger.flac",
+  "description": "Small nervous creature. Young, thin raspy voice."
+ },
+ "elder": {
+  "recording": "elder.flac",
+  "description": "Old demon soldier. Sixties, dry, cracked, bitter."
+ },
+ "mira": {
+  "recording": "mira.flac",
+  "description": "New Year film. Female, eighteen, gentle, warm, sincere."
+ },
+ "theo": {
+  "recording": "theo.flac",
+  "description": "New Year film. Male, eighteen, bright, goofy, playful."
+ },
+ "lio": {
+  "recording": "lio.flac",
+  "description": "New Year film. Male, eighteen, calm, soft, shy."
+ }
+}
