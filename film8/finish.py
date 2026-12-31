@@ -22,5 +22,5 @@ def glass(p,L):   # a pane of air: spokes and rings, every piece shows the world
 S1=lambda a,b,t:(lambda q:q*q*(3-2*q))(min(1,max(0,(t-a)/max(1e-6,b-a)))); C3=lambda *c:np.array(c[::-1],np.float32)
 PLACE=[(0,(.010,.004,.014),(1.02,.97,.98)),(PL['marks']['SL0'],(.004,.014,.034),(1.05,1.02,.97)),(S['@charge'],(.010,.008,.028),(1.05,.98,.95)),(S['@quiet'],(.002,.006,.020),(1.04,1.0,.95)),(S['@dust'],(.012,.012,.026),(1.05,1.01,.95)),(S['@mirror'],(.004,.012,.030),(1.04,1.01,.97)),(S['@door'],(.0,.0,.004),(1.02,1.,.97))]
 def tone(g,t):
-    i=max(j for j,q in enumerate(PLACE) if t>=q[0]); a=PLACE[max(0,i-1)]; b=PLACE[i]; k=S1(b[0],b[0]+(.8 if i in(3,4) else .02),t); li=C3(*[x*(1-k)+y*k for x,y in zip(a[1],b[1])]); gn=C3(*[x*(1-k)+y*k for x,y in zip(a[2],b[2])]); return np.clip(g*gn+li*(1-np.clip(g,0,1))**3,0,1)
+    i=max(j for j,q in enumerate(PLACE) if t>=q[0]); a=PLACE[max(0,i-1)]; b=PLACE[i]; k=S1(b[0],b[0]+(.8 if i in(3,4) else .02),t); li=C3(*[x*(1-k)+y*k for x,y in zip(a[1],b[1])]); gn=C3(*[x*(1-k)+y*k for x,y in zip(a[2],b[2])]); return np.clip(g*gn+li*(1-np.clip(g,0,1))**3,0,1)**(1.14 if i in(1,2,4) else 1.)
 exec(_s[_m:])
