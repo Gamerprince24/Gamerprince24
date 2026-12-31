@@ -173,7 +173,7 @@ def k4(t,u): wear(0); city_(t,'clash8',rune=.9); q=t-S_('k4'); d=E_('k4')-S_('k4
 def z7(t,u):   # the smile goes
     q=t-S_('@pause'); city_(t,'clash8','day8',.2,rune=.8); k=ss(q,.05,.6); az(t,track(q,[(0,ANG),(.6,B(t=(-.02,0,.04),h=(.06,0,-.05),l=(.10,.28,0),r=(.12,.3,0),el=.25,er=.2,a=(.08,.08),b=(-.08,.08))),(9,'stand')]),*ZL,0,pi,.9,1.-.25*k,.12-.10*k,1.-.45*k); say(AZ,t,'z7',angry=.75-.25*k,sad=.25*k,wide=.12*k,amp=1.05); zsword(t,1.-.4*k,dl=(.1,-.5,-.86)); cu(AZ,u,.22,.02,4.6,42,-.30,4.52,hand=.4,d1=3.7); lights(head(AZ),1.2,1,(1,.90,.78),(1,.40,.16),2.4); d2('embers',n=16,col=(1,.44,.14),k=.8)
 sto=S_('@storm'); STM=ap('@storm',.34); STK=ap('@storm',.80)
-RAIN=[(STM+.10+.085*i,(cos(i*2.4)*(3.5+3.2*(i%4)),12+sin(i*2.4)*(3.0+2.6*(i%4)))) for i in range(12)]
+RAIN=[(STM+.10+.085*i,(cos(i*2.4)*(3.5+3.2*(i%4)),12+sin(i*2.4)*(3.0+2.6*(i%4)))) for i in range(12)]; RAIN[7]=(RAIN[7][0],(10.,11.))   # not on the camera
 SCO.append((RAIN[5][0],(-6,11),4.5,.9)); SCO.append((STK,(0,14),5.0,1.1))
 @sh(sto)
 def storm1(t,u):   # so he stops testing
