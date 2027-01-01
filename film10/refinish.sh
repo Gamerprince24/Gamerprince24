@@ -1,0 +1,4 @@
+# second computer: finishes its parts again after a change in finish.py (nothing is drawn again).  KEY=... bash film10/refinish.sh   log: ../second/log2
+R=$(cd "$(dirname "$0")/.." && pwd); H=$R/../second; : "${KEY:?the key}"; export KEY WORK=$H/W R; mkdir -p $H/seg2 $R/handback2; cd $H; exec >log2 2>&1
+seq 7200 600 10200 | xargs -P 3 -I{} sh -c 'p=$(printf %05d {}); b=$(({}+600)); [ $b -gt 10440 ] && b=10440; env/bin/python -W ignore $R/film10/finish.py f seg2/$p.mp4 - {} $b >fin$p.log 2>&1 && openssl enc -aes-256-cbc -pbkdf2 -pass env:KEY -in seg2/$p.mp4 -out $R/handback2/$p.enc || echo "STOP $p"'
+cd $R; [ $(ls handback2/*.enc | wc -l) = 6 ] && git add handback2 && git commit -qm "Episode 5: parts finished again" && for i in 1 2 3 4 5; do git push -q origin HEAD && { echo ALLDONE; break; }; sleep 15; done
