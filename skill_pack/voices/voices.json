@@ -54,5 +54,9 @@
  "lio": {
   "recording": "lio.flac",
   "description": "New Year film. Male, eighteen, calm, soft, shy."
+ },
+ "razeth": {
+  "recording": "razeth.flac",
+  "description": "The Demon General. Late forties, British. Deep, rough, commanding, proud, a voice used to armies."
  }
 }
