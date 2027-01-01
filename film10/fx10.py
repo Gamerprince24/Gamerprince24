@@ -104,9 +104,9 @@ def streams(t,rig,k=1.,n=5,R_=RT,w=.16,seed=0):   # energy running round both hi
         for j in range(n): h=j*2*pi/n+s*7.5-t*7+seed; L.append(C_+e*(np.cos(h)*q*(1.1-.2*s))[:,None]+f*(np.sin(h)*q*(1.1-.2*s))[:,None])
     R_.set(L,w*k*(np.sin(pi*np.clip(s*.94+.03,0,1))**.5)[None],t=t)
 # his eyes: the colour he was born with, and what comes up behind it
-IRM=[m for m in KA.children[0].data.materials if m.name.startswith('iris')]; IR0=[(tuple(m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value)[:3],m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value) for m in IRM]; assert IRM
+IRM=[m for m in KA.children[0].data.materials if m.name.startswith(('iris','ring'))]; IR0=[(tuple(m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value)[:3],m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value) for m in IRM]; assert IRM
 def iris(g):
-    for m,(c,e) in zip(IRM,IR0): I=m.node_tree.nodes['Principled BSDF'].inputs; q=mix(c,(1,.50,.05),g); I['Base Color'].default_value=(*q,1); I['Emission Color'].default_value=(*mix(c,(1,.56,.08),g),1); I['Emission Strength'].default_value=e+1.5*g
+    for m,(c,e) in zip(IRM,IR0): I=m.node_tree.nodes['Principled BSDF'].inputs; q=mix(c,(1,.36,.025) if m.name[0]=='i' else (1,.60,.11),g); I['Base Color'].default_value=(*q,1); I['Emission Color'].default_value=(*mix(c,(1,.56,.08),g),1); I['Emission Strength'].default_value=e+.9*g
 # ================================================================ the plain
 def battle_(t,a='war10',b=None,k=0,amb=.8,lit=0.,lr=0.,cx=0.,cy=0.,scar=None,gold=0.,gr=60.,tc=None,bend=0.,dg=0.,moon=1.,fl=None,dome=1.,glyph=1.,rune=.6,bolt=1.):
     """tc: the clock of everything that floats (it can stop); scar: (x,y,dx,dy,length,heat,width); gold: whose fire is in the cracks; bend, dg: what the sky does"""

@@ -4,7 +4,7 @@ import os,sys; D_=os.path.dirname(os.path.abspath(__file__)); _s=open(D_+'/../fi
 def _r(a,b,n=1): global _s; assert _s.count(a)>=n,a; _s=_s.replace(a,b)
 _r('EPISODE 2','EPISODE 5',2); _r("HEAVEN\\'S EXECUTIONER",'THE DEMON GENERAL',2)
 _r("    a,b=T['@title']\n","    a,b=(1e9,1e9)\n"); _r("if not S['@village']<=t<S['@portal']: ",''); _r("(.55 if S['@vision']<=t<S['@spread'] else 1)","warm_(t)")   # his gold stays gold, the abyss stays red
-_r("    M_=dict(p.modes); l=g.mean(2,keepdims=True); g=np.clip(l+(g-l)*1.20,0,1)","    g=tone(g,t); M_=dict(p.modes); l=g.mean(2,keepdims=True); g=np.clip(l+(g-l)*1.06,0,1)")
+_r("    M_=dict(p.modes); l=g.mean(2,keepdims=True); g=np.clip(l+(g-l)*1.20,0,1)","    g=tone(g,t); M_=dict(p.modes); l=g.mean(2,keepdims=True); g=np.clip(l+(g-l)*.93,0,1)")
 _r("    if 'violet' in M_:","    if 'drain' in M_: w=M_['drain']; l=g.mean(2,keepdims=True); sat=np.clip((g.max(2,keepdims=True)-g.min(2,keepdims=True)-.42)*3,0,1)*.75; g=g*(1-w*(1-sat))+(l*1.12)*np.array([.96,.98,1.02],np.float32)*w*(1-sat)   # the world forgets its colour, the two powers do not\n    if 'violet' in M_:")
 _r("KEY_=dict.fromkeys(('angel','happened','happening','who','never','why')","KEY_=dict.fromkeys(('angel','truth','power','origin','creation')")
 _r("sera=(255,226,120))","sera=(255,226,120),varkaz=(255,74,52),razeth=(255,146,44))")

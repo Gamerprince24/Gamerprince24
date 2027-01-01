@@ -377,7 +377,7 @@ def sphere1(t,u):   # night, with two rivers in it
 MA_('orb',SPB)
 @sh(SPE)
 def eye(t,u):   # and it is looking back through him
-    q=t-SPE; sphere_(t,1.,wide=.75,blink=0); k=ss(q,.25,.75); goldeyes(.25+1.5*k); c=at(KA,'head',(.27,-.70,4.73)); e=soft(u); y=KA.rotation_euler.z; f=V((sin(y),-cos(y),0)); s=V((cos(y),sin(y),0)); shoot(c+f*lerp(1.75,1.15,e)+s*.22,c+V((0,0,.02)),44,hand=.12); lights(tuple(c),.10,1,k=(1,.86,.66),r=(1,.62,.24),re=1.2); d2('flare',tuple(c),r=.55*k,k=.65*k,col=(1,.72,.28)); d2('rays',tuple(c),k=.45*k,col=(1,.74,.34)); d2('warp',tuple(c),kind='ring',r=1.4*((q*1.1)%1),k=.4*k*(1-((q*1.1)%1))); d2('vignette',k=.6)
+    q=t-SPE; sphere_(t,1.,wide=.75,blink=0); k=ss(q,.25,.75); goldeyes(.25+1.5*k); c=at(KA,'head',(.27,-.70,4.73)); e=soft(u); y=KA.rotation_euler.z; f=V((sin(y),-cos(y),0)); s=V((cos(y),sin(y),0)); shoot(c+f*lerp(1.75,1.15,e)-s*.35,c+V((0,0,.02)),44,hand=.12); lights(tuple(c),.10,1,k=(1,.86,.66),r=(1,.62,.24),re=1.2); d2('flare',tuple(c),r=.55*k,k=.65*k,col=(1,.72,.28)); d2('rays',tuple(c),k=.45*k,col=(1,.74,.34)); d2('warp',tuple(c),kind='ring',r=1.4*((q*1.1)%1),k=.4*k*(1-((q*1.1)%1))); d2('vignette',k=.6)
 MA_('eye',SPE+.25)
 @sh(S_('k3')-.12)
 def k3s(t,u): p=sphere_(t,1.); say(KA,t,'k3',wide=.6,sad=.3); goldeyes(1.1); origin10(t,p,.9,.42,2,.30,1.,pi/2); c=head(KA); e=soft(u); shoot(c+V((2.2-.6*e,4.7,-.45)),c+V((-.25,.4,-.55)),32,hand=.35); lights(tuple(c),.66,1,**OS_); d2('glow',tuple(p),r=2.8,k=.5,col=(1,.62,.22))
@@ -473,7 +473,7 @@ STD=B(t=(.14,0,.06),h=(.20,0,-.04),l=(.14,.36,0),r=(.24,.34,0),el=.30,er=.22,a=(
 def rend(t,**k): q=t-ST_; return rz(t,track(q,[(0,RKN),(.35,RKN),(1.35,B(t=(.40,0,.1),h=(.15,0,0),l=(.4,.4,0),r=(1.3,.2,0),el=.6,er=.5,a=(.6,.14),b=(-.25,.14),ka=.7,kb=.3,z=-.35)),(2.3,STD),(9e9,STD)]),CRP.x,CRP.y-5.6,0,0.,am=1.2,marks=1.3,hot=.12,glow=.75,wind=.25,**{**dict(angry=.3,sad=.4,wide=.3),**k})
 @sh(ST_)
 def stand(t,u):   # he gets up, because he always has. the point of his sword does not
-    q=t-ST_; ended(t); rend(t,sw=dict(dl=tuple(V((.05,-.80,-.55)).lerp(V((.12,-.30,-.95)),ss(q,1.2,2.2))),b=0.,g=.7)); RKM.burst(t,ST_-.8,(CRP.x,CRP.y-3,3),6,14,.6,70); PD.set([(CRP.x+8*sin(i*2.4),CRP.y-1+3*cos(i*1.7),.5+11*((i*.37+t*.08)%1)) for i in range(24)],[1.2+1.4*((i*.31)%1) for i in range(24)],[.5+.46*((i*.37+t*.08)%1) for i in range(24)]); ash(t,(3,34,0),13); e=soft(u); shoot(sway((-3.6,CRP.y-19,1.5),(-2.6,CRP.y-17.4,1.9),e),(CRP.x-.2,CRP.y-5,5.2),23,hand=.45); lights((CRP.x,CRP.y-6,7),1.6,1,**IS); d2('embers',n=14,col=(1,.40,.13),k=.9)
+    q=t-ST_; ended(t); rend(t,sw=dict(dl=tuple(V((.05,-.80,-.55)).lerp(V((.12,-.30,-.95)),ss(q,1.2,2.2))),b=0.,g=.7)); RKM.burst(t,ST_-.8,(CRP.x,CRP.y-3,3),6,14,.6,70); PD.set([(CRP.x+8*sin(i*2.4),CRP.y-1+3*cos(i*1.7),.5+11*((i*.37+t*.08)%1)) for i in range(24)],[1.2+1.4*((i*.31)%1) for i in range(24)],[.5+.46*((i*.37+t*.08)%1) for i in range(24)]); ash(t,(3,34,0),13); e=soft(u); shoot(sway((CRP.x+4.6,CRP.y-21,4.6),(CRP.x+3.2,CRP.y-19.4,4.8),e),(CRP.x-.2,CRP.y-5,5.4),22,hand=.45); lights((CRP.x,CRP.y-6,7),1.6,1,**IS); d2('embers',n=14,col=(1,.40,.13),k=.9)
 MA_('rise2',ST_+.5)
 @sh(S_('r6')-.12)
 def r6s(t,u): ended(t); rend(t,sw=dict(dl=(.12,-.30,-.95),g=.7)); say(RZT,t,'r6',sad=.65,wide=.65,angry=.05,lit=1); cu(RZT,u,.30,.18,5.4,40,-.45,4.7); lights(head(RZT),1.25,1,k=(1,.84,.68),r=(1,.36,.14),re=1.7); ash(t,(3,34,0),12); d2('embers',n=12,col=(1,.44,.15),k=.8)
@@ -499,7 +499,7 @@ def v6(t,u):   # he does not look at anybody when he says it
 QS=S_('@question'); QS2=ap('@question',.50)
 @sh(QS)
 def quest1(t,u):   # everything he was told, and one hand
-    q=t-QS; ended(t,a='abyss10',b='orig10',k=.35,gold=.6); alone(t,track(q,[(0,'stand'),(1.2,HANDS),(9,HANDS)]),0.,g=1.,sad=.4,wide=.3); p=OB(); orb10(t,p,.24*ss(q,.9,1.8)*(.9+.1*sin(t*5))); q>.9 and origin10(t,p,ss(q,.9,2.),.30,2,1.,1.,0.); e=soft(u); shoot(sway((-6.4,AQ[1]-12.5,2.6),(-5.0,AQ[1]-11.2,3.0),e),(.3,AQ[1]-2.6,4.0),24,hand=.35); lights((0,AQ[1]-3,4.4),1.,-1,**OS_); ash(t,(0,-30,0),13); d2('vignette',k=.5)
+    q=t-QS; ended(t,a='abyss10',b='orig10',k=.35,gold=.6); alone(t,track(q,[(0,'stand'),(1.2,HANDS),(9,HANDS)]),0.,g=1.,sad=.4,wide=.3); p=OB(); orb10(t,p,.24*ss(q,.9,1.8)*(.9+.1*sin(t*5))); q>.9 and origin10(t,p,ss(q,.9,2.),.19,2,.35,1.,0.); e=soft(u); shoot(sway((5.2,AQ[1]-12.7,2.8),(3.8,AQ[1]-11.6,3.1),e),(.3,AQ[1]-2.6,4.0),24,hand=.35); lights((0,AQ[1]-3,4.4),1.1,1,**OS_); ash(t,(0,-30,0),13); d2('vignette',k=.5)
 SVN=[(sin(a)*15.5,-78+3*cos(a*2),17+cos(a)*15.5) for a in[(i-3)*.56 for i in range(7)]]
 @sh(QS2)
 def quest2(t,u):   # seven lights over the abyss, and one after the other they turn out to be something else
