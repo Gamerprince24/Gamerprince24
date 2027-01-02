@@ -62,5 +62,13 @@
  "entity": {
   "recording": "entity.flac",
   "description": "The thing beyond the first creation. Neither man nor woman. Gigantic, extremely low, slow, hollow, patient, never angry."
+ },
+ "malachor": {
+  "recording": "malachor.flac",
+  "description": "The angel of judgment. Late forties, refined British. Deep, hard, controlled, cold and arrogant, every consonant precise."
+ },
+ "herald": {
+  "recording": "herald.flac",
+  "description": "A young soldier of heaven. Early twenties, British, respectful, out of breath, afraid of his own news."
  }
 }
