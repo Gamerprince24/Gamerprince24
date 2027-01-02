@@ -8,6 +8,7 @@ sys.path[:0]=[F_+'/../film5',F_+'/../film4']; import stage; stage.T=_Any(stage.T
 def _rep(s,*p):
     for a,b in p: assert a in s,a; s=s.replace(a,b)
     return s
+import inspect; exec(_rep(inspect.getsource(cast5.soldier),(",(.10,-.33,.13,-.42,.11,-.52))",",)"),("M.box(H(.42,-.606,-.18)","0 and M.box(H(.42,-.606,-.18)"),("M.box(H(-.22,-.606,-.36)","0 and M.box(H(-.22,-.606,-.36)")),cast5.__dict__)   # the messenger comes with a clean face, not with the wounds of Episode 1
 exec(compile(_rep(_s6,("'from world6 import *'","'from world12 import *'"),("'build5()','build6()')","'build5()','build12()').replace(\"assert len(TR)==len(MV['wtrees'])>50\",'0').replace('cast5.hero()','cast9.traveller()')")),'film6.py','exec'),globals())
 def borrow_(path,*names):   # helpers of an older episode, taken as they are
     L=open(path).read().split('\n')

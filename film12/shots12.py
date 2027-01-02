@@ -537,18 +537,18 @@ K8B=S_('k8')+(E_('k8')-S_('k8'))*.55
 def q_k8b(t,u): field(t,'after','yard',.4); fw(t,KING,*FWE,0,1.,7.,1.,sp=.95,sayl='k8',angry=.6,wind=.7); nightaura(t,.6,1.1,4,flames=.7); mal(t,DAZ,*MK_,pi,sp=.35,fl=-.34,wide=.6); cu(FW,u,-.44,-.30,7.4,31,-1.5,4.7,hand=.3); lights(head(FW),1.3,-1,**GL); rim((-5,-22,11),(0,-27,7),800,(1,.5,.16)); emb_(20,1.,(1,.60,.22)); backring(t,(0,-13,11),11,.45)
 # ================================================================ 7. heaven declares war
 th=S_('@throne'); tu=S_('@turn'); se_=S_('@seven'); HS=(0.,26.,0.); HM=(1.6,9.5,0.)
-KNM=B(t=(.32,0,0),h=(.38,0,0),l=(.55,.25,0),r=(1.15,-.15,.2),el=.5,er=1.5,a=(1.45,.10),b=(-.12,.10),ka=1.55,kb=1.60,z=-1.02)
+KNM,KNU=[B(t=(.32,0,0),h=(h_,0,0),l=(.55,.25,0),r=(1.15,-.15,.2),el=.5,er=1.5,a=(1.45,.10),b=(-.12,.10),ka=1.55,kb=1.60,z=-1.02) for h_ in(.38,-.12)]   # head bowed; or lifted, to speak
 def TURN(t): return ss(t,tu+.05,S_('g2')+.75)
-def court7(t,sev=0.,each=None,sv=None,sayl=None,say2=None,a='thr12',b=None,k=0,sp=.35,ms=True,yaw=None,wn=1.,**f):
+def court7(t,sev=0.,each=None,sv=None,sayl=None,say2=None,a='thr12',b=None,k=0,sp=.35,ms=True,yaw=None,wn=1.,up=0,**f):
     sky12(t,a,b,k,sh=.16,win=wn); y=pi*(1-TURN(t)) if yaw is None else yaw; w=sv if sv is not None else B(t=(-.03,0,0),h=(.02,0,0),l=(.18,.25,0),r=(.18,.25,0),el=.85,er=.85,a=(.04,.07),b=(-.04,.07)); pose(SE,alive(w,t,SE,.7)); put(SE,*HS,yaw=y,sc=1.5); say(SE,t,sayl,**f) if sayl else face(SE,t,**f); bpy.context.view_layer.update(); [q.set(SE,t,sp,-.3+.03*sin(t*1.4-i*.5),.05,.10,1.2) for i,q in enumerate(WSE)]
-    if ms: pose(SO,alive(KNM,t,SO,1.3)); put(SO,*HM,yaw=pi,sc=SO['sc']); g=dict(sad=.5,wide=.2); say(SO,t,say2,**g) if say2 else face(SO,t,**g); bpy.context.view_layer.update(); WSO.set(SO,t,.25,-.45,0,.10,1.)
+    if ms: pose(SO,alive(KNU if up else KNM,t,SO,1.3)); put(SO,*HM,yaw=pi,sc=SO['sc']); g=dict(sad=.5,wide=.2); say(SO,t,say2,**g) if say2 else face(SO,t,**g); bpy.context.view_layer.update(); WSO.set(SO,t,.25,-.45,0,.10,1.)
     seven12(t,sev,each); MG.rise(t,(0,20,0),20,26,.05,.06,1.)
 @sh(th)
 def q_th1(t,u):   # it is very quiet up here
     court7(t,say2='g1'); e=soft(u); shoot(V((-5.5,-26,15.5)).lerp(V((-3.0,-13,8.0)),e),V((0,40,19)).lerp(V((.2,26,9.5)),e),20,hand=.35); lights((0,26,8),.9,1,**HV); d2('rays',(0,58,32),r=50,k=.35,col=(1,.92,.70)); d2('flash',k=max(0,1-(t-th)/.35)*.7,col=(1,.97,.90)); FE.drift(t,(0,18,0),12,20,.4,.6)
 MA_('heaven',th)
 @sh(S_('g1')-.10)
-def q_g1(t,u): court7(t,say2='g1'); cu(SO,u,.30,.18,5.0,40,-.10,4.2,hand=.35); lights(head(SO),.42,1,**HV)
+def q_g1(t,u): court7(t,say2='g1',up=1); cu(SO,u,.30,.18,5.4,40,-.9,3.7,hand=.35); lights(head(SO),.42,1,**HV)
 G1B=S_('g1')+(E_('g1')-S_('g1'))*.55
 @sh(G1B)
 def q_g1b(t,u): court7(t,say2='g1',angry=.2); cu(SE,u,2.5,2.62,5.4,40,-.1,4.55,hand=.3) if 0 else cu(SE,u,.62,.52,4.6,42,-.2,4.5,hand=.3); lights(head(SE),.42,1,**HV)
@@ -561,7 +561,7 @@ def q_g2(t,u):   # there is a window as tall as a tower, and he looks through it
     court7(t,say2='g2',angry=.25); shoot(sway((4.2,40.5,7.4),(3.0,38.5,7.8),u),(-.4,-20,12.0),22,hand=.35); rim((0,10,16),(0,26,8),2200,(1,.90,.66)); d2('rays',(0,-66,22),r=48,k=.45,col=(1,.90,.62)); d2('glow',(0,-68,24),r=30,k=.22,col=(1,.86,.56))
 G2B=S_('g2')+(E_('g2')-S_('g2'))*.50
 @sh(G2B)
-def q_g2b(t,u): court7(t,say2='g2'); cu(SO,u,.34,.24,4.1,44,-.25,4.1,hand=.3); lights(head(SO),.45,-1,**HV)
+def q_g2b(t,u): court7(t,say2='g2',up=1); cu(SO,u,.34,.24,4.6,44,-1.0,3.6,hand=.3); lights(head(SO),.45,-1,**HV)
 li=S_('@lids')
 @sh(li)
 def q_li1(t,u): q=t-li; court7(t,ms=False,sad=.55*(1-ss(q,.6,1.1)),blink=ss(q,.30,.75)); cu(SE,u,-.12,-.05,3.4,48,.0,4.55,hand=.2); lights(head(SE),.55,1,**HV); FE.drift(t,(0,22,2),7,12,.3,.5)
