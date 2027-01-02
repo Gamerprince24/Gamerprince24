@@ -5,6 +5,15 @@ _fw13=fw
 def fw(*a,**k): k.setdefault('lit',1); return _fw13(*a,**k)   # in this form his eyes are always gold
 # ================================================================ 1. the sky turns black
 G0=S_('@girl'); BSTOP=A('@girl',.62); SPL=S_('@split')+1.02; GPZ=(0.,2.)
+for o_ in [GI]+list(GI.children_recursive):   # the sun must not wash her face out when the camera passes it
+    for sl_ in getattr(o_,'material_slots',()):
+        if sl_.material and sl_.material.use_nodes and not sl_.material.name.endswith('_mt'):
+            n_=sl_.material.name+'_mt'; m_=bpy.data.materials.get(n_)
+            if m_ is None:
+                m_=sl_.material.copy(); m_.name=n_
+                for q_ in m_.node_tree.nodes:
+                    if q_.type=='BSDF_PRINCIPLED': q_.inputs['Specular IOR Level'].default_value=.06
+            sl_.link='OBJECT'; sl_.material=m_
 def girl(t,v,x=0.,y=2.,yaw=0.,**f): pose(GI,alive(v,t,GI,1.3)); put(GI,x,y,vh(x,y),yaw=yaw,sc=GI['sc']); face(GI,t,**f)
 LUP=B(t=(-.06,0,.05),h=(-.46,0,.0),l=(.12,.12,0),r=(.55,.10,0),el=.3,er=1.5,a=(.04,.04),b=(-.04,.04))
 @sh(G0)
