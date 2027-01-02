@@ -9,6 +9,7 @@ _r("    if 'violet' in M_:","    if 'drain' in M_: w=M_['drain']; l=g.mean(2,kee
 _r("KEY_=dict.fromkeys(('angel','happened','happening','who','never','why')","KEY_=dict.fromkeys(('angel','betrayal','judgment','sky','wings','brothers','memories','heaven','light','hide')")
 _r("sera=(255,226,120))","sera=(255,226,120),varkaz=(255,74,52),mala=(255,176,58),herald=(196,220,255))")
 _r("cv2.remap(im,xx+up(p.dx),yy+up(p.dy),","cv2.remap(im,in_(xx,up(p.dx),X),in_(yy,up(p.dy),Y),")
+_r("q=a['q']; n=a['n'];","q=a['q']; n=a.get('n',26);")   # a spark effect without a count
 def in_(x,d,L): a=np.where(d>0,L-1-x,x)+1e-3; return (x+np.sign(d)*a*(1-np.exp(-np.abs(d)/a))).astype(np.float32)   # bent space is squeezed at the edge of the picture, never mirrored
 _r("    bl=cv2.GaussianBlur(hot,(0,0),4)*.34","    hot=hot*blo_(t); bl=cv2.GaussianBlur(hot,(0,0),4)*.34")   # white marble is not a lamp
 _m=_s.index("if __name__=='__main__':"); exec(compile(_s[:_m],'film6/finish.py','exec'))
